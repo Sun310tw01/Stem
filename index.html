@@ -1,1554 +1,1106 @@
-
 <!DOCTYPE html>
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>STEM Archive — 수학 · 과학 · 코딩 문제집</title>
+  <title>STEM 코드 & 클라우드 메모장</title>
 
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-
-  <!-- Fonts: Inter, JetBrains Mono -->
+  <!-- Google Fonts for Memo Title & Content -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600&family=JetBrains+Mono:wght@400;600&family=Nanum+Gothic:wght@400;700&family=Noto+Sans+KR:wght@400;500;700&display=swap"
+    rel="stylesheet"
+  />
 
-  <!-- KaTeX (LaTeX 수식 렌더링) -->
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.10/dist/katex.min.css" />
-  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.10/dist/katex.min.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.10/dist/contrib/auto-render.min.js"></script>
-
-  <!-- Highlight.js (코드 하이라이팅) -->
-  <link id="hljs-theme-dark" rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css" />
-  <link id="hljs-theme-light" rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" disabled />
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
-
-  <!-- Lucide Icons -->
-  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- CodeMirror 5 Core CSS -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css" />
+  <!-- Themes -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/monokai.min.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/abcdef.min.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/dracula.min.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/material-ocean.min.css" />
 
   <style>
-    /* =========================================
-       테마 변수 (Synthwave 기본 / White)
-       ========================================= */
     :root {
-      --bg-primary: #f8fafc;
-      --bg-secondary: #ffffff;
-      --bg-elevated: #f1f5f9;
-      --border-color: #e2e8f0;
-      --text-primary: #0f172a;
-      --text-secondary: #475569;
-      --text-muted: #64748b;
-      --accent-1: #2563eb;
-      --accent-2: #7c3aed;
-      --accent-glow: rgba(37, 99, 235, 0.15);
-      --code-bg: #f1f5f9;
-      --badge-math: #dbeafe;
-      --badge-math-text: #1d4ed8;
-      --badge-science: #dcfce7;
-      --badge-science-text: #15803d;
-      --badge-coding: #f3e8ff;
-      --badge-coding-text: #7e22ce;
-      --grid-line: rgba(148, 163, 184, 0.2);
-      --shadow-card: 0 4px 20px rgba(15, 23, 42, 0.06);
+      --bg: #f5f7fb;
+      --card: #ffffff;
+      --card-alt: #fafafa;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-text: #ffffff;
+      --secondary-bg: #eef2ff;
+      --secondary-text: #2563eb;
+      --secondary-hover: #e0e7ff;
+      --edit-bg: #f3f4f6;
+      --edit-text: #1f2937;
+      --edit-hover: #e5e7eb;
+      --danger: #dc2626;
+      --danger-hover: #b91c1c;
+      --border: #e5e7eb;
+      --shadow: 0 4px 16px rgba(0, 0, 0, 0.05);
+      --badge-bg: #e0e7ff;
+      --badge-text: #1e40af;
+      --neon-glow: none;
+
+      --memo-title-font: "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --memo-body-font: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
     }
 
-    html[data-theme="synthwave"] {
-      --bg-primary: #130b24;
-      --bg-secondary: #1e1236;
-      --bg-elevated: #281847;
-      --border-color: rgba(255, 42, 133, 0.32);
-      --text-primary: #f8e8ff;
-      --text-secondary: #c9b5e8;
-      --text-muted: #987ec2;
-      --accent-1: #ff2a85;
-      --accent-2: #00f0ff;
-      --accent-glow: 0 0 18px rgba(255, 42, 133, 0.45);
-      --code-bg: #0f081d;
-      --badge-math: rgba(0, 240, 255, 0.16);
-      --badge-math-text: #00f0ff;
-      --badge-science: rgba(57, 255, 20, 0.14);
-      --badge-science-text: #4dff5d;
-      --badge-coding: rgba(255, 42, 133, 0.2);
-      --badge-coding-text: #ff69b4;
-      --grid-line: rgba(0, 240, 255, 0.07);
-      --shadow-card: 0 0 24px rgba(0, 240, 255, 0.08), inset 0 0 0 1px rgba(255, 42, 133, 0.22);
+    body[data-ui-theme="synthwave84"] {
+      --bg: #120b24;
+      --card: #1d1233;
+      --card-alt: #261742;
+      --text: #fff7ff;
+      --muted: #b89ee6;
+      --primary: #ff2a85;
+      --primary-hover: #ff4da0;
+      --primary-text: #fff7ff;
+      --secondary-bg: #2d1b4e;
+      --secondary-text: #00f5ff;
+      --secondary-hover: #3b2366;
+      --edit-bg: #2d1b4e;
+      --edit-text: #ffe66d;
+      --edit-hover: #3b2366;
+      --danger: #ff0055;
+      --danger-hover: #ff3377;
+      --border: #7b2cbf;
+      --shadow: 0 0 18px rgba(255, 42, 133, 0.24), 0 0 36px rgba(0, 245, 255, 0.12);
+      --badge-bg: #2d1b4e;
+      --badge-text: #00f5ff;
+      --neon-glow: 0 0 8px rgba(255, 42, 133, 0.65);
+    }
+
+    body[data-ui-theme="monokai"] {
+      --bg: #161714;
+      --card: #22231e;
+      --card-alt: #2b2c26;
+      --text: #f8f8f2;
+      --muted: #a6a695;
+      --primary: #a6ff00;
+      --primary-hover: #b8ff33;
+      --primary-text: #161714;
+      --secondary-bg: #36372f;
+      --secondary-text: #00e5ff;
+      --secondary-hover: #44453b;
+      --edit-bg: #36372f;
+      --edit-text: #f8f8f2;
+      --edit-hover: #44453b;
+      --danger: #ff1e7a;
+      --danger-hover: #ff4792;
+      --border: #49483e;
+      --shadow: 0 0 16px rgba(166, 255, 0, 0.12);
+      --badge-bg: #36372f;
+      --badge-text: #00e5ff;
+      --neon-glow: 0 0 6px rgba(0, 229, 255, 0.45);
+    }
+
+    body[data-ui-theme="abcdef"] {
+      --bg: #070b10;
+      --card: #0e151d;
+      --card-alt: #151f2b;
+      --text: #eef7ff;
+      --muted: #8aa4c2;
+      --primary: #00f0ff;
+      --primary-hover: #4df5ff;
+      --primary-text: #070b10;
+      --secondary-bg: #182534;
+      --secondary-text: #72ff9c;
+      --secondary-hover: #213347;
+      --edit-bg: #182534;
+      --edit-text: #eef7ff;
+      --edit-hover: #213347;
+      --danger: #ff3b6b;
+      --danger-hover: #ff6389;
+      --border: #243952;
+      --shadow: 0 0 18px rgba(0, 240, 255, 0.14);
+      --badge-bg: #182534;
+      --badge-text: #00f0ff;
+      --neon-glow: 0 0 6px rgba(0, 240, 255, 0.45);
+    }
+
+    body[data-ui-theme="dracula"] {
+      --bg: #151421;
+      --card: #211f33;
+      --card-alt: #2b2842;
+      --text: #f8f8f2;
+      --muted: #a89fd4;
+      --primary: #ff79c6;
+      --primary-hover: #ff99d4;
+      --primary-text: #151421;
+      --secondary-bg: #322e4d;
+      --secondary-text: #50fa7b;
+      --secondary-hover: #3f3a61;
+      --edit-bg: #322e4d;
+      --edit-text: #f8f8f2;
+      --edit-hover: #3f3a61;
+      --danger: #ff5555;
+      --danger-hover: #ff7777;
+      --border: #52487a;
+      --shadow: 0 0 18px rgba(255, 121, 198, 0.16);
+      --badge-bg: #322e4d;
+      --badge-text: #8be9fd;
+      --neon-glow: 0 0 6px rgba(255, 121, 198, 0.45);
+    }
+
+    body[data-ui-theme="material-ocean"] {
+      --bg: #050912;
+      --card: #0c1221;
+      --card-alt: #131c33;
+      --text: #f2faff;
+      --muted: #8ea4cc;
+      --primary: #38f2af;
+      --primary-hover: #64f7c2;
+      --primary-text: #050912;
+      --secondary-bg: #172340;
+      --secondary-text: #66b2ff;
+      --secondary-hover: #203159;
+      --edit-bg: #172340;
+      --edit-text: #f2faff;
+      --edit-hover: #203159;
+      --danger: #ff4d6d;
+      --danger-hover: #ff758f;
+      --border: #22355e;
+      --shadow: 0 0 18px rgba(56, 242, 175, 0.14);
+      --badge-bg: #172340;
+      --badge-text: #38f2af;
+      --neon-glow: 0 0 6px rgba(56, 242, 175, 0.45);
+    }
+
+    body[data-memo-font="default"] {
+      --memo-title-font: "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --memo-body-font: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+    body[data-memo-font="noto-sans"] {
+      --memo-title-font: "Noto Sans KR", sans-serif;
+      --memo-body-font: "Noto Sans KR", sans-serif;
+    }
+    body[data-memo-font="nanum-gothic"] {
+      --memo-title-font: "Nanum Gothic", sans-serif;
+      --memo-body-font: "Nanum Gothic", sans-serif;
+    }
+    body[data-memo-font="fira-code"] {
+      --memo-title-font: "Fira Code", monospace;
+      --memo-body-font: "Fira Code", monospace;
+    }
+    body[data-memo-font="jetbrains-mono"] {
+      --memo-title-font: "JetBrains Mono", monospace;
+      --memo-body-font: "JetBrains Mono", monospace;
+    }
+    body[data-memo-font="consolas"] {
+      --memo-title-font: Consolas, "Courier New", monospace;
+      --memo-body-font: Consolas, "Courier New", monospace;
     }
 
     * {
       box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
     }
 
     body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-      background-color: var(--bg-primary);
-      color: var(--text-primary);
-      margin: 0;
+      background: var(--bg);
+      color: var(--text);
       min-height: 100vh;
-      transition: background-color 0.25s ease, color 0.25s ease;
+      padding: 24px 16px;
+      transition: background 0.2s ease, color 0.2s ease;
     }
 
-    /* Synthwave 레트로 그리드 배경 */
-    html[data-theme="synthwave"] body {
-      background-image:
-        radial-gradient(circle at 20% 0%, rgba(255, 42, 133, 0.18), transparent 40%),
-        radial-gradient(circle at 80% 10%, rgba(0, 240, 255, 0.14), transparent 40%),
-        linear-gradient(var(--grid-line) 1px, transparent 1px),
-        linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
-      background-size: 100% 100%, 100% 100%, 40px 40px, 40px 40px;
+    body[data-ui-theme="synthwave84"] h1,
+    body[data-ui-theme="synthwave84"] h2 {
+      text-shadow: 0 0 10px rgba(255, 42, 133, 0.8), 0 0 22px rgba(0, 245, 255, 0.4);
     }
 
-    .theme-surface {
-      background-color: var(--bg-secondary);
-      border: 1px solid var(--border-color);
-      box-shadow: var(--shadow-card);
+    .container {
+      max-width: 860px;
+      margin: 0 auto;
     }
 
-    .theme-elevated {
-      background-color: var(--bg-elevated);
-      border: 1px solid var(--border-color);
+    .display-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
     }
 
-    .theme-input {
-      background-color: var(--bg-primary);
-      border: 1px solid var(--border-color);
-      color: var(--text-primary);
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+      box-shadow: var(--shadow);
+      margin-bottom: 20px;
+      transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
     }
-    .theme-input:focus {
+
+    h1 {
+      font-size: 1.5rem;
+      margin-bottom: 6px;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.92rem;
+      margin-bottom: 20px;
+    }
+
+    .fixed-email-box {
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      font-size: 0.94rem;
+      color: var(--text);
+      background: var(--card-alt);
+      font-weight: 600;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.88rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    input[type="text"],
+    input[type="password"],
+    select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      font-size: 0.94rem;
+      color: var(--text);
+      background: var(--card-alt);
+      transition: border-color 0.15s ease, background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    #memo-title {
+      font-family: var(--memo-title-font) !important;
+    }
+
+    input:focus,
+    select:focus {
       outline: none;
-      border-color: var(--accent-2);
-      box-shadow: 0 0 0 2px rgba(0, 240, 255, 0.2);
+      border-color: var(--primary);
+      box-shadow: var(--neon-glow);
     }
 
-    .btn-neon {
-      background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
-      color: #ffffff;
-      border: none;
-      box-shadow: var(--accent-glow);
-      transition: transform 0.15s ease, filter 0.15s ease;
-    }
-    .btn-neon:hover {
-      transform: translateY(-1px);
-      filter: brightness(1.08);
-    }
-
-    .neon-text {
-      background: linear-gradient(90deg, var(--accent-1), var(--accent-2));
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
-    }
-
-    /* 자동 줄바꿈 처리 (모든 긴 글, 수식, 코드) */
-    .auto-wrap {
-      word-break: break-word;
-      overflow-wrap: anywhere;
-      white-space: pre-wrap;
-    }
-
-    pre, code {
-      font-family: 'JetBrains Mono', monospace;
-    }
-
-    pre.code-wrap {
-      background-color: var(--code-bg) !important;
-      border: 1px solid var(--border-color);
-      border-radius: 0.75rem;
-      padding: 1rem;
-      overflow-x: auto;
-      white-space: pre-wrap !important;
-      word-break: break-word !important;
-      overflow-wrap: anywhere !important;
-    }
-    pre.code-wrap code {
-      background: transparent !important;
-      padding: 0 !important;
-      white-space: pre-wrap !important;
-      word-break: break-word !important;
-      overflow-wrap: anywhere !important;
-    }
-
-    .katex-display {
-      overflow-x: auto;
-      overflow-y: hidden;
-      padding: 0.5rem 0;
+    .editor-wrapper {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: var(--neon-glow);
       max-width: 100%;
     }
-    .katex {
-      white-space: normal;
-      word-break: break-word;
+
+    #memo-editor-container .CodeMirror {
+      height: 250px !important;
+      max-width: 100%;
+      font-size: 14px;
+      line-height: 1.55;
     }
 
-    /* 리치 텍스트 렌더링 스타일 */
-    .rich-content b, .rich-content strong { font-weight: 700; }
-    .rich-content i, .rich-content em { font-style: italic; }
-    .rich-content u { text-decoration: underline; }
-    .rich-content ul { list-style: disc; padding-left: 1.5rem; margin: 0.5rem 0; }
-    .rich-content ol { list-style: decimal; padding-left: 1.5rem; margin: 0.5rem 0; }
-    .rich-content blockquote {
-      border-left: 3px solid var(--accent-2);
-      padding-left: 0.85rem;
-      margin: 0.5rem 0;
-      color: var(--text-secondary);
+    #memo-editor-container .CodeMirror-scroll {
+      height: 250px !important;
+      max-height: 250px !important;
+      overflow-y: scroll !important;
+      overflow-x: hidden !important;
+    }
+
+    .memo-highlight-box {
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      overflow: hidden;
+      margin-bottom: 10px;
+      max-width: 100%;
+    }
+
+    .memo-highlight-box .CodeMirror {
+      height: 240px !important;
+      max-width: 100%;
+      font-size: 14px;
+      line-height: 1.55;
+    }
+
+    .memo-highlight-box .CodeMirror-scroll {
+      height: 240px !important;
+      max-height: 240px !important;
+      overflow-y: scroll !important;
+      overflow-x: hidden !important;
+    }
+
+    .CodeMirror-lines,
+    .CodeMirror-code,
+    .CodeMirror pre.CodeMirror-line,
+    .CodeMirror pre.CodeMirror-line-like {
+      max-width: 100% !important;
+      white-space: pre-wrap !important;
+      overflow-wrap: anywhere !important;
+      word-break: break-word !important;
+    }
+
+    .CodeMirror,
+    .CodeMirror pre.CodeMirror-line,
+    .CodeMirror pre.CodeMirror-line-like,
+    .CodeMirror span {
+      font-family: var(--memo-body-font) !important;
+    }
+
+    body[data-ui-theme="synthwave84"] .CodeMirror,
+    body[data-ui-theme="synthwave84"] .CodeMirror.cm-s-synthwave84 {
+      background: #1a0f2e !important;
+      color: #fff7ff !important;
+      text-shadow: 0 0 6px rgba(255, 247, 255, 0.35) !important;
+    }
+    body[data-ui-theme="synthwave84"] .CodeMirror-gutters {
+      background: #140b24 !important;
+      border-right: 1px solid #7b2cbf !important;
+    }
+    body[data-ui-theme="synthwave84"] .CodeMirror-linenumber {
+      color: #9d7cd8 !important;
+      text-shadow: 0 0 6px rgba(157, 124, 216, 0.5) !important;
+    }
+    body[data-ui-theme="synthwave84"] .CodeMirror-cursor {
+      border-left: 2px solid #00f5ff !important;
+      box-shadow: 0 0 8px #00f5ff !important;
+    }
+    body[data-ui-theme="synthwave84"] .CodeMirror-selected {
+      background: rgba(255, 42, 133, 0.35) !important;
+    }
+    body[data-ui-theme="synthwave84"] .CodeMirror-activeline-background {
+      background: rgba(0, 245, 255, 0.08) !important;
+    }
+    body[data-ui-theme="synthwave84"] .CodeMirror pre.CodeMirror-line,
+    body[data-ui-theme="synthwave84"] .CodeMirror pre.CodeMirror-line-like,
+    body[data-ui-theme="synthwave84"] .CodeMirror span {
+      text-shadow: 0 0 7px rgba(255, 247, 255, 0.35);
+    }
+    body[data-ui-theme="synthwave84"] .CodeMirror .cm-keyword {
+      color: #ff2a85 !important;
+      text-shadow: 0 0 10px rgba(255, 42, 133, 0.9), 0 0 20px rgba(255, 42, 133, 0.45) !important;
+    }
+    body[data-ui-theme="synthwave84"] .CodeMirror .cm-operator {
+      color: #ff6ec7 !important;
+      text-shadow: 0 0 8px rgba(255, 110, 199, 0.75) !important;
+    }
+    body[data-ui-theme="synthwave84"] .CodeMirror .cm-variable,
+    body[data-ui-theme="synthwave84"] .CodeMirror .cm-variable-2,
+    body[data-ui-theme="synthwave84"] .CodeMirror .cm-variable-3,
+    body[data-ui-theme="synthwave84"] .CodeMirror .cm-def {
+      color: #ff7edb !important;
+      text-shadow: 0 0 10px rgba(255, 126, 219, 0.8), 0 0 18px rgba(255, 126, 219, 0.4) !important;
+    }
+    body[data-ui-theme="synthwave84"] .CodeMirror .cm-string,
+    body[data-ui-theme="synthwave84"] .CodeMirror .cm-string-2 {
+      color: #ff9e44 !important;
+      text-shadow: 0 0 9px rgba(255, 158, 68, 0.8), 0 0 16px rgba(255, 158, 68, 0.4) !important;
+    }
+    body[data-ui-theme="synthwave84"] .CodeMirror .cm-number,
+    body[data-ui-theme="synthwave84"] .CodeMirror .cm-atom {
+      color: #ffe66d !important;
+      text-shadow: 0 0 10px rgba(255, 230, 109, 0.85), 0 0 18px rgba(255, 230, 109, 0.4) !important;
+    }
+    body[data-ui-theme="synthwave84"] .CodeMirror .cm-comment {
+      color: #9b8ad6 !important;
       font-style: italic;
+      text-shadow: 0 0 7px rgba(155, 138, 214, 0.5) !important;
+    }
+    body[data-ui-theme="synthwave84"] .CodeMirror .cm-property,
+    body[data-ui-theme="synthwave84"] .CodeMirror .cm-attribute {
+      color: #00f5ff !important;
+      text-shadow: 0 0 10px rgba(0, 245, 255, 0.85), 0 0 20px rgba(0, 245, 255, 0.45) !important;
+    }
+    body[data-ui-theme="synthwave84"] .CodeMirror .cm-tag,
+    body[data-ui-theme="synthwave84"] .CodeMirror .cm-qualifier,
+    body[data-ui-theme="synthwave84"] .CodeMirror .cm-type {
+      color: #39ff9c !important;
+      text-shadow: 0 0 10px rgba(57, 255, 156, 0.82), 0 0 18px rgba(57, 255, 156, 0.4) !important;
+    }
+    body[data-ui-theme="synthwave84"] .CodeMirror .cm-meta,
+    body[data-ui-theme="synthwave84"] .CodeMirror .cm-builtin {
+      color: #ffe66d !important;
+      text-shadow: 0 0 10px rgba(255, 230, 109, 0.85) !important;
     }
 
-    /* 카테고리 배지 */
-    .badge-math { background: var(--badge-math); color: var(--badge-math-text); }
-    .badge-science { background: var(--badge-science); color: var(--badge-science-text); }
-    .badge-coding { background: var(--badge-coding); color: var(--badge-coding-text); }
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
 
-    /* 스크롤바 */
-    ::-webkit-scrollbar { width: 8px; height: 8px; }
-    ::-webkit-scrollbar-track { background: var(--bg-primary); }
-    ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 999px; }
+    button {
+      border: none;
+      border-radius: 9px;
+      padding: 10px 16px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+    }
 
-    /* 캔버스 컨테이너 */
-    #drawingCanvas {
-      touch-action: none;
-      cursor: crosshair;
-      background: #ffffff;
+    .btn-primary {
+      background: var(--primary);
+      color: var(--primary-text);
+      box-shadow: var(--neon-glow);
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: var(--secondary-bg);
+      color: var(--secondary-text);
+    }
+
+    .btn-secondary:hover {
+      background: var(--secondary-hover);
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: #ffffff;
+      padding: 7px 12px;
+      font-size: 0.84rem;
+    }
+
+    .btn-danger:hover {
+      background: var(--danger-hover);
+    }
+
+    .btn-edit {
+      background: var(--edit-bg);
+      color: var(--edit-text);
+      padding: 7px 12px;
+      font-size: 0.84rem;
+    }
+
+    .btn-edit:hover {
+      background: var(--edit-hover);
+    }
+
+    .status {
+      margin-top: 12px;
+      font-size: 0.88rem;
+      min-height: 20px;
+      color: var(--danger);
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+
+    .user-badge {
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .user-badge strong {
+      color: var(--text);
+    }
+
+    .memo-list {
+      display: grid;
+      gap: 14px;
+    }
+
+    .memo-item {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      background: var(--card-alt);
+      transition: background 0.2s ease, border-color 0.2s ease;
+      min-width: 0;
+    }
+
+    .memo-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .memo-title {
+      font-weight: 700;
+      font-size: 1.05rem;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+      font-family: var(--memo-title-font) !important;
+    }
+
+    .badges {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--badge-bg);
+      color: var(--badge-text);
+      box-shadow: var(--neon-glow);
+    }
+
+    .memo-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .memo-date {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .memo-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 24px 0;
+      font-size: 0.92rem;
     }
   </style>
 </head>
-<body class="antialiased">
-
-  <!-- =========================================================
-       상단 헤더
-       ========================================================= -->
-  <header class="sticky top-0 z-40 backdrop-blur-md border-b" style="background-color: color-mix(in srgb, var(--bg-secondary) 85%, transparent); border-color: var(--border-color);">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
-      <!-- 로고 -->
-      <div class="flex items-center gap-2.5 cursor-pointer" onclick="closeAllModals()">
-        <div class="w-9 h-9 rounded-xl btn-neon flex items-center justify-center font-extrabold text-lg">Σ</div>
-        <div>
-          <h1 class="font-extrabold text-base sm:text-lg leading-tight neon-text">STEM Archive</h1>
-          <p class="text-[11px] hidden sm:block" style="color: var(--text-muted);">수학 · 과학 · 코딩 문제집</p>
-        </div>
+<body data-ui-theme="synthwave84" data-memo-font="default">
+  <div class="container">
+    <div class="display-bar">
+      <div>
+        <label for="global-theme-select">전체 테마 (UI & 신택스)</label>
+        <select id="global-theme-select">
+          <option value="synthwave84">synthwave '84 (neon glow)</option>
+          <option value="monokai">monokai</option>
+          <option value="abcdef">abcdef</option>
+          <option value="dracula">dracula</option>
+          <option value="material-ocean">material-ocean</option>
+          <option value="default">default (light)</option>
+        </select>
       </div>
 
-      <!-- 우측 액션 -->
-      <div class="flex items-center gap-2">
-        <!-- Firebase 설정 / 가이드 버튼 -->
-        <button onclick="openSettingsModal()" class="p-2 sm:px-3 sm:py-2 rounded-xl theme-elevated text-xs font-medium flex items-center gap-1.5 hover:opacity-85 transition" title="Firebase 설정 가이드">
-          <i data-lucide="settings" class="w-4 h-4"></i>
-          <span class="hidden md:inline">설정</span>
-        </button>
-
-        <!-- 테마 전환 버튼 -->
-        <button id="themeToggleBtn" onclick="toggleTheme()" class="p-2 sm:px-3 sm:py-2 rounded-xl theme-elevated text-xs font-medium flex items-center gap-1.5 hover:opacity-85 transition" title="테마 전환">
-          <i id="themeIcon" data-lucide="sun" class="w-4 h-4"></i>
-          <span id="themeLabel" class="hidden sm:inline">화이트</span>
-        </button>
-
-        <!-- 관리자 전용: 문제 작성 버튼 -->
-        <button id="newProblemBtn" onclick="openEditorModal()" class="hidden px-3 py-2 rounded-xl btn-neon text-xs sm:text-sm font-semibold items-center gap-1.5">
-          <i data-lucide="plus" class="w-4 h-4"></i>
-          <span>문제 작성</span>
-        </button>
-
-        <!-- 로그인 / 계정 영역 -->
-        <div id="authArea" class="flex items-center gap-2">
-          <button onclick="openAuthModal()" class="px-3 py-2 rounded-xl theme-elevated text-xs sm:text-sm font-semibold flex items-center gap-1.5 hover:opacity-85 transition">
-            <i data-lucide="log-in" class="w-4 h-4"></i>
-            <span class="hidden sm:inline">관리자 로그인</span>
-          </button>
-        </div>
+      <div>
+        <label for="memo-font-select">메모 제목·내용 글꼴</label>
+        <select id="memo-font-select">
+          <option value="default">기본 (시스템/모노스페이스)</option>
+          <option value="noto-sans">Noto Sans KR</option>
+          <option value="nanum-gothic">Nanum Gothic</option>
+          <option value="fira-code">Fira Code</option>
+          <option value="jetbrains-mono">JetBrains Mono</option>
+          <option value="consolas">Consolas</option>
+        </select>
       </div>
     </div>
-  </header>
 
-  <!-- =========================================================
-       상태 배너 (데모 모드 안내)
-       ========================================================= -->
-  <div id="modeBanner" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
-    <div class="rounded-2xl theme-elevated px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-      <div class="flex items-center gap-2">
-        <span id="modeDot" class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
-        <span id="modeText" style="color: var(--text-secondary);">
-          <strong>데모 모드(localStorage)</strong>로 실행 중입니다. 상단 <b>설정</b>에서 Firebase Config와 관리자 이메일을 입력하면 실시간 클라우드 DB로 전환됩니다.
-        </span>
-      </div>
-      <span id="adminBadge" class="hidden px-2.5 py-0.5 rounded-full text-[11px] font-bold badge-coding">ADMIN 권한 활성</span>
-    </div>
-  </div>
+    <div id="auth-section" class="card">
+      <h1>STEM 코드 메모장</h1>
+      <p class="subtitle">고정 계정으로 비밀번호만 입력해 로그인하세요. (비밀번호는 6자 이상)</p>
 
-  <!-- =========================================================
-       메인 컨텐츠: 카테고리 필터 + 검색 + 문제 카드 그리드
-       ========================================================= -->
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-    <!-- 필터 & 검색 바 -->
-    <section class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
-      <!-- 카테고리 탭 -->
-      <div class="flex flex-wrap items-center gap-2" id="categoryTabs">
-        <button data-cat="all" onclick="setCategory('all')" class="cat-tab px-4 py-2 rounded-xl text-sm font-semibold transition">전체</button>
-        <button data-cat="math" onclick="setCategory('math')" class="cat-tab px-4 py-2 rounded-xl text-sm font-semibold transition">📐 수학</button>
-        <button data-cat="science" onclick="setCategory('science')" class="cat-tab px-4 py-2 rounded-xl text-sm font-semibold transition">🔬 과학</button>
-        <button data-cat="coding" onclick="setCategory('coding')" class="cat-tab px-4 py-2 rounded-xl text-sm font-semibold transition">💻 코딩</button>
+      <div class="form-group">
+        <label>고정 이메일 계정</label>
+        <div id="fixed-email-display" class="fixed-email-box">sun310tw@gmail.com</div>
       </div>
 
-      <!-- 검색 입력 -->
-      <div class="relative w-full md:w-80">
-        <i data-lucide="search" class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2" style="color: var(--text-muted);"></i>
-        <input
-          id="searchInput"
-          type="text"
-          oninput="renderProblems()"
-          placeholder="제목, 태그, 본문 검색..."
-          class="w-full pl-10 pr-4 py-2.5 rounded-xl theme-input text-sm"
-        />
+      <div class="form-group">
+        <label for="password-input">비밀번호</label>
+        <input type="password" id="password-input" placeholder="6자 이상 입력" autocomplete="current-password" />
       </div>
-    </section>
 
-    <!-- 통계 요약 -->
-    <div class="flex items-center justify-between mb-4 text-xs" style="color: var(--text-muted);">
-      <span id="problemCountText">총 0개의 문제</span>
-      <span class="hidden sm:inline">카드를 클릭하면 상세 보기 및 정답/해설을 확인할 수 있습니다.</span>
+      <div class="btn-row">
+        <button id="login-btn" class="btn-primary" type="button">로그인</button>
+        <button id="signup-btn" class="btn-secondary" type="button">계정 생성 (최초 1회)</button>
+      </div>
+
+      <p id="auth-status" class="status"></p>
     </div>
 
-    <!-- 문제 카드 목록 -->
-    <div id="problemsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-      <!-- JS로 렌더링됨 -->
-    </div>
-
-    <!-- 빈 상태 -->
-    <div id="emptyState" class="hidden text-center py-20 theme-surface rounded-3xl">
-      <div class="text-4xl mb-3">📭</div>
-      <h3 class="text-lg font-bold mb-1">표시할 문제가 없습니다</h3>
-      <p class="text-sm" style="color: var(--text-muted);">검색어를 변경하거나 다른 카테고리를 선택해 보세요.</p>
-    </div>
-  </main>
-
-  <!-- =========================================================
-       모달 1: 문제 상세 보기 (정답/해설 또는 예제 소스 토글)
-       ========================================================= -->
-  <div id="viewModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm overflow-y-auto p-3 sm:p-6">
-    <div class="max-w-4xl mx-auto theme-surface rounded-3xl overflow-hidden my-4 sm:my-8">
-      <!-- 헤더 -->
-      <div class="px-5 sm:px-7 py-4 border-b flex items-start justify-between gap-4" style="border-color: var(--border-color);">
-        <div class="min-w-0">
-          <div class="flex flex-wrap items-center gap-2 mb-2">
-            <span id="viewCategoryBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold"></span>
-            <span id="viewDate" class="text-xs" style="color: var(--text-muted);"></span>
-          </div>
-          <h2 id="viewTitle" class="text-xl sm:text-2xl font-extrabold auto-wrap"></h2>
-          <div id="viewTags" class="flex flex-wrap gap-1.5 mt-2"></div>
-        </div>
-        <div class="flex items-center gap-2 shrink-0">
-          <button id="viewEditBtn" onclick="editCurrentProblem()" class="hidden p-2 rounded-xl theme-elevated hover:opacity-80" title="수정">
-            <i data-lucide="edit-3" class="w-4 h-4"></i>
-          </button>
-          <button id="viewDeleteBtn" onclick="deleteCurrentProblem()" class="hidden p-2 rounded-xl theme-elevated text-rose-400 hover:opacity-80" title="삭제">
-            <i data-lucide="trash-2" class="w-4 h-4"></i>
-          </button>
-          <button onclick="closeModal('viewModal')" class="p-2 rounded-xl theme-elevated hover:opacity-80" title="닫기">
-            <i data-lucide="x" class="w-5 h-5"></i>
-          </button>
-        </div>
-      </div>
-
-      <!-- 본문 블록들 -->
-      <div id="viewBlocksContainer" class="p-5 sm:p-7 space-y-5 text-sm sm:text-base leading-relaxed">
-        <!-- JS로 렌더링됨 -->
-      </div>
-
-      <!-- 정답/해설 또는 예제 소스 토글 섹션 -->
-      <div class="px-5 sm:px-7 pb-7 pt-2 border-t" style="border-color: var(--border-color);">
-        <button id="toggleSolutionBtn" onclick="toggleSolution()" class="mt-4 px-5 py-2.5 rounded-xl btn-neon text-sm font-semibold flex items-center gap-2">
-          <i data-lucide="eye" class="w-4 h-4"></i>
-          <span id="toggleSolutionLabel">정답 및 해설 보기</span>
-        </button>
-
-        <div id="solutionPanel" class="hidden mt-4 p-5 rounded-2xl theme-elevated space-y-4">
-          <div class="flex items-center gap-2 font-bold text-sm" style="color: var(--accent-2);">
-            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
-            <span id="solutionPanelTitle">정답 및 해설</span>
-          </div>
-          <div id="solutionContent" class="space-y-3 text-sm sm:text-base auto-wrap"></div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- =========================================================
-       모달 2: 문제 작성 / 수정기 (블록형 리치 에디터)
-       ========================================================= -->
-  <div id="editorModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm overflow-y-auto p-3 sm:p-6">
-    <div class="max-w-4xl mx-auto theme-surface rounded-3xl overflow-hidden my-4 sm:my-8">
-      <!-- 헤더 -->
-      <div class="px-5 sm:px-7 py-4 border-b flex items-center justify-between" style="border-color: var(--border-color);">
-        <h2 id="editorModalTitle" class="text-lg sm:text-xl font-extrabold neon-text">새 문제 작성</h2>
-        <button onclick="closeModal('editorModal')" class="p-2 rounded-xl theme-elevated hover:opacity-80">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
-      </div>
-
-      <div class="p-5 sm:p-7 space-y-5">
-        <!-- 기본 정보 -->
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div class="sm:col-span-2">
-            <label class="block text-xs font-semibold mb-1.5" style="color: var(--text-secondary);">문제 제목 *</label>
-            <input id="editTitle" type="text" placeholder="예: 이차방정식의 판별식 활용" class="w-full px-3.5 py-2.5 rounded-xl theme-input text-sm" />
-          </div>
+    <div id="memo-section" class="hidden">
+      <div class="card">
+        <div class="topbar">
           <div>
-            <label class="block text-xs font-semibold mb-1.5" style="color: var(--text-secondary);">카테고리 *</label>
-            <select id="editCategory" onchange="updateSolutionLabelsInEditor()" class="w-full px-3.5 py-2.5 rounded-xl theme-input text-sm">
-              <option value="math">📐 수학</option>
-              <option value="science">🔬 과학</option>
-              <option value="coding">💻 코딩</option>
-            </select>
+            <h1>내 STEM 코드 메모장</h1>
+            <p class="user-badge">로그인 계정: <strong id="current-user-id">-</strong></p>
           </div>
+          <button id="logout-btn" class="btn-edit" type="button">로그아웃</button>
         </div>
 
-        <div>
-          <label class="block text-xs font-semibold mb-1.5" style="color: var(--text-secondary);">태그 (쉼표로 구분)</label>
-          <input id="editTags" type="text" placeholder="예: 미적분, 수열, 난이도-중" class="w-full px-3.5 py-2.5 rounded-xl theme-input text-sm" />
+        <div class="form-group">
+          <label for="memo-title">제목</label>
+          <input type="text" id="memo-title" placeholder="메모 또는 코드 제목을 입력하세요" />
         </div>
 
-        <!-- 본문 블록 에디터 -->
-        <div>
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-            <label class="text-xs font-semibold" style="color: var(--text-secondary);">문제 본문 블록 (자유롭게 추가/조합)</label>
-            <div class="flex flex-wrap gap-1.5">
-              <button type="button" onclick="addBlock('text')" class="px-2.5 py-1.5 rounded-lg theme-elevated text-xs font-semibold flex items-center gap-1 hover:opacity-85">
-                <i data-lucide="type" class="w-3.5 h-3.5"></i> 서식 텍스트
-              </button>
-              <button type="button" onclick="addBlock('latex')" class="px-2.5 py-1.5 rounded-lg theme-elevated text-xs font-semibold flex items-center gap-1 hover:opacity-85">
-                <i data-lucide="sigma" class="w-3.5 h-3.5"></i> LaTeX 수식
-              </button>
-              <button type="button" onclick="addBlock('code')" class="px-2.5 py-1.5 rounded-lg theme-elevated text-xs font-semibold flex items-center gap-1 hover:opacity-85">
-                <i data-lucide="code-2" class="w-3.5 h-3.5"></i> 코드 블록
-              </button>
-              <button type="button" onclick="openDrawingModal()" class="px-2.5 py-1.5 rounded-lg btn-neon text-xs font-semibold flex items-center gap-1">
-                <i data-lucide="pen-tool" class="w-3.5 h-3.5"></i> 그림 그리기 삽입
-              </button>
-            </div>
-          </div>
-
-          <div id="editorBlocksList" class="space-y-3">
-            <!-- JS로 블록 렌더링됨 -->
-          </div>
+        <div class="form-group">
+          <label for="language-select">언어 (Language)</label>
+          <select id="language-select">
+            <option value="text">text (일반 텍스트)</option>
+            <option value="c">c</option>
+            <option value="cpp">c++</option>
+            <option value="python">python</option>
+            <option value="javascript">javascript</option>
+            <option value="htmlmixed">html</option>
+            <option value="css">css</option>
+            <option value="json">json</option>
+          </select>
         </div>
 
-        <!-- 정답/해설 또는 예제 소스 섹션 -->
-        <div class="pt-4 border-t space-y-3" style="border-color: var(--border-color);">
-          <label id="editSolutionLabel" class="block text-sm font-bold" style="color: var(--accent-2);">정답 및 해설 (보기 화면에서 버튼 클릭 시 표시)</label>
-          <textarea
-            id="editSolutionText"
-            rows="4"
-            placeholder="정답과 풀이 과정을 입력하세요. $...$ 또는 $$...$$ LaTeX 수식도 사용할 수 있습니다."
-            class="w-full px-3.5 py-2.5 rounded-xl theme-input text-sm auto-wrap"
-          ></textarea>
-
-          <!-- 코딩용 또는 해설 코드 첨부 -->
-          <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-start">
-            <select id="editSolutionCodeLang" class="px-3 py-2 rounded-xl theme-input text-xs">
-              <option value="">코드 없음 (선택)</option>
-              <option value="python">Python</option>
-              <option value="javascript">JavaScript</option>
-              <option value="cpp">C++</option>
-              <option value="c">C</option>
-              <option value="java">Java</option>
-              <option value="html">HTML</option>
-            </select>
-            <textarea
-              id="editSolutionCode"
-              rows="4"
-              placeholder="예제 소스 코드가 있다면 여기에 입력하세요."
-              class="sm:col-span-3 w-full px-3.5 py-2 rounded-xl theme-input text-xs font-mono auto-wrap"
-            ></textarea>
-          </div>
+        <div class="form-group">
+          <label for="memo-editor-container">내용</label>
+          <div id="memo-editor-container" class="editor-wrapper"></div>
         </div>
 
-        <!-- 저장 버튼 -->
-        <div class="flex items-center justify-end gap-3 pt-2">
-          <button onclick="closeModal('editorModal')" class="px-5 py-2.5 rounded-xl theme-elevated text-sm font-semibold">취소</button>
-          <button onclick="saveProblem()" class="px-6 py-2.5 rounded-xl btn-neon text-sm font-semibold flex items-center gap-2">
-            <i data-lucide="save" class="w-4 h-4"></i> 문제 저장
-          </button>
+        <div class="btn-row">
+          <button id="save-memo-btn" class="btn-primary" type="button">메모 저장</button>
+          <button id="cancel-edit-btn" class="btn-edit hidden" type="button">수정 취소</button>
+        </div>
+
+        <p id="memo-status" class="status"></p>
+      </div>
+
+      <div class="card">
+        <h2 style="font-size: 1.15rem; margin-bottom: 14px;">저장된 메모</h2>
+        <div id="memo-list" class="memo-list">
+          <p class="empty">불러오는 중...</p>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- =========================================================
-       모달 3: 그림 그리기 도구 (Canvas 드로잉)
-       직선, 원, 부채꼴, 그래프(좌표축/함수), 텍스트, 자유 곡선
-       ========================================================= -->
-  <div id="drawingModal" class="hidden fixed inset-0 z-[60] bg-black/80 backdrop-blur-sm overflow-y-auto p-3 sm:p-6">
-    <div class="max-w-4xl mx-auto theme-surface rounded-3xl overflow-hidden my-4">
-      <div class="px-5 py-3.5 border-b flex items-center justify-between" style="border-color: var(--border-color);">
-        <h3 class="font-bold text-base flex items-center gap-2">
-          <i data-lucide="pen-tool" class="w-4 h-4" style="color: var(--accent-2);"></i>
-          도형 / 그래프 그리기 도구
-        </h3>
-        <button onclick="closeModal('drawingModal')" class="p-1.5 rounded-lg theme-elevated">
-          <i data-lucide="x" class="w-4 h-4"></i>
-        </button>
-      </div>
+  <!-- CodeMirror 5 Core & Language Modes -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/clike/clike.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/javascript/javascript.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/xml/xml.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/css/css.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/htmlmixed/htmlmixed.min.js"></script>
 
-      <!-- 툴바 -->
-      <div class="p-3 border-b flex flex-wrap items-center gap-2" style="border-color: var(--border-color);">
-        <button type="button" data-tool="pen" onclick="setDrawTool('pen')" class="draw-tool-btn px-3 py-1.5 rounded-lg text-xs font-semibold">자유 곡선</button>
-        <button type="button" data-tool="line" onclick="setDrawTool('line')" class="draw-tool-btn px-3 py-1.5 rounded-lg text-xs font-semibold">직선</button>
-        <button type="button" data-tool="circle" onclick="setDrawTool('circle')" class="draw-tool-btn px-3 py-1.5 rounded-lg text-xs font-semibold">원</button>
-        <button type="button" data-tool="sector" onclick="setDrawTool('sector')" class="draw-tool-btn px-3 py-1.5 rounded-lg text-xs font-semibold">부채꼴</button>
-        <button type="button" data-tool="text" onclick="setDrawTool('text')" class="draw-tool-btn px-3 py-1.5 rounded-lg text-xs font-semibold">텍스트</button>
-
-        <div class="h-5 w-px mx-1" style="background-color: var(--border-color);"></div>
-
-        <label class="flex items-center gap-1.5 text-xs">
-          색상 <input id="drawColor" type="color" value="#1e293b" class="w-6 h-6 rounded cursor-pointer border-0 bg-transparent" />
-        </label>
-        <label class="flex items-center gap-1.5 text-xs">
-          굵기 <input id="drawSize" type="range" min="1" max="10" value="3" class="w-16" />
-        </label>
-
-        <button type="button" onclick="toggleCanvasGrid()" id="gridToggleBtn" class="px-2.5 py-1.5 rounded-lg theme-elevated text-xs font-semibold">모눈 ON</button>
-        <button type="button" onclick="drawCoordinateAxes()" class="px-2.5 py-1.5 rounded-lg theme-elevated text-xs font-semibold">좌표축 추가</button>
-        <button type="button" onclick="undoCanvas()" class="px-2.5 py-1.5 rounded-lg theme-elevated text-xs font-semibold">실행 취소</button>
-        <button type="button" onclick="clearCanvas()" class="px-2.5 py-1.5 rounded-lg theme-elevated text-xs font-semibold text-rose-400">지우기</button>
-      </div>
-
-      <!-- 그래프(함수 플로팅) & 부채꼴 각도 옵션 바 -->
-      <div class="px-3 py-2 border-b flex flex-wrap items-center gap-2 text-xs theme-elevated" style="border-color: var(--border-color);">
-        <span class="font-semibold" style="color: var(--accent-2);">함수 그래프:</span>
-        <input id="funcExpr" type="text" value="x*x/20" placeholder="예: Math.sin(x/20)*40" class="px-2.5 py-1 rounded-lg theme-input text-xs w-44 font-mono" />
-        <button type="button" onclick="plotFunctionGraph()" class="px-2.5 py-1 rounded-lg btn-neon text-xs font-semibold">그래프 그리기</button>
-        <span style="color: var(--text-muted);" class="ml-auto">부채꼴 각도(°):</span>
-        <input id="sectorAngle" type="number" min="10" max="350" value="90" class="px-2 py-1 rounded-lg theme-input text-xs w-16" />
-      </div>
-
-      <!-- 캔버스 -->
-      <div class="p-3 bg-slate-900/40 flex justify-center overflow-x-auto">
-        <canvas id="drawingCanvas" width="760" height="420" class="rounded-xl shadow-lg max-w-full h-auto border border-slate-300"></canvas>
-      </div>
-
-      <div class="px-5 py-3 border-t flex items-center justify-between" style="border-color: var(--border-color);">
-        <span class="text-xs" style="color: var(--text-muted);">텍스트 도구 선택 후 캔버스를 클릭하면 글자를 입력할 수 있습니다.</span>
-        <div class="flex gap-2">
-          <button onclick="closeModal('drawingModal')" class="px-4 py-2 rounded-xl theme-elevated text-xs font-semibold">취소</button>
-          <button onclick="insertDrawingToEditor()" class="px-5 py-2 rounded-xl btn-neon text-xs font-semibold">문제에 삽입</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- =========================================================
-       모달 4: 로그인 모달 (Firebase Auth + 데모 관리자 체험)
-       ========================================================= -->
-  <div id="authModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="w-full max-w-md theme-surface rounded-3xl p-6 space-y-4">
-      <div class="flex items-center justify-between">
-        <h3 class="text-lg font-extrabold neon-text">관리자 로그인</h3>
-        <button onclick="closeModal('authModal')" class="p-1.5 rounded-lg theme-elevated">
-          <i data-lucide="x" class="w-4 h-4"></i>
-        </button>
-      </div>
-
-      <p class="text-xs leading-relaxed" style="color: var(--text-secondary);">
-        설정된 <strong>ADMIN_EMAIL</strong>과 일치하는 계정으로 로그인해야 문제 작성·수정·삭제 버튼이 활성화됩니다.
-      </p>
-
-      <!-- Google 로그인 -->
-      <button onclick="loginWithGoogle()" class="w-full py-2.5 rounded-xl theme-elevated font-semibold text-sm flex items-center justify-center gap-2 hover:opacity-90">
-        <span>🔐 Google 계정으로 로그인 (Firebase)</span>
-      </button>
-
-      <div class="flex items-center gap-2 text-xs" style="color: var(--text-muted);">
-        <div class="flex-1 h-px" style="background: var(--border-color);"></div>
-        <span>또는 이메일 / 비밀번호</span>
-        <div class="flex-1 h-px" style="background: var(--border-color);"></div>
-      </div>
-
-      <div class="space-y-2.5">
-        <input id="loginEmail" type="email" placeholder="관리자 이메일" class="w-full px-3.5 py-2.5 rounded-xl theme-input text-sm" />
-        <input id="loginPassword" type="password" placeholder="비밀번호" class="w-full px-3.5 py-2.5 rounded-xl theme-input text-sm" />
-        <button onclick="loginWithEmail()" class="w-full py-2.5 rounded-xl btn-neon font-semibold text-sm">이메일 로그인</button>
-      </div>
-
-      <!-- 데모 모드 전용 빠른 체험 -->
-      <div id="demoLoginBox" class="pt-3 border-t" style="border-color: var(--border-color);">
-        <button onclick="loginDemoAdmin()" class="w-full py-2 rounded-xl border border-dashed text-xs font-semibold hover:opacity-85" style="border-color: var(--accent-2); color: var(--accent-2);">
-          ⚡ 데모 모드 관리자 체험하기 (로컬 테스트용)
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- =========================================================
-       모달 5: Firebase 설정 & 가이드 모달
-       ========================================================= -->
-  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm overflow-y-auto p-3 sm:p-6">
-    <div class="max-w-2xl mx-auto theme-surface rounded-3xl p-6 space-y-4 my-8">
-      <div class="flex items-center justify-between">
-        <h3 class="text-lg font-extrabold neon-text">Firebase 연동 설정 가이드</h3>
-        <button onclick="closeModal('settingsModal')" class="p-1.5 rounded-lg theme-elevated">
-          <i data-lucide="x" class="w-4 h-4"></i>
-        </button>
-      </div>
-
-      <div class="text-xs leading-relaxed p-3.5 rounded-xl theme-elevated space-y-1.5" style="color: var(--text-secondary);">
-        <p>1. <b>Firebase Console</b>에서 웹 앱을 생성하고 <code>firebaseConfig</code> 객체를 복사하세요.</p>
-        <p>2. <b>Authentication</b>에서 Google 또는 이메일/비밀번호 로그인을 활성화하세요.</p>
-        <p>3. <b>Firestore Database</b>를 생성하고 아래 보안 규칙을 적용하면 <b>나(관리자)만 쓰기</b>가 안전하게 강제됩니다.</p>
-      </div>
-
-      <div>
-        <label class="block text-xs font-semibold mb-1" style="color: var(--text-secondary);">관리자 이메일 (ADMIN_EMAIL)</label>
-        <input id="cfgAdminEmail" type="email" placeholder="example@gmail.com" class="w-full px-3.5 py-2 rounded-xl theme-input text-sm" />
-      </div>
-
-      <div>
-        <label class="block text-xs font-semibold mb-1" style="color: var(--text-secondary);">Firebase Config (JSON 형식)</label>
-        <textarea id="cfgFirebaseJson" rows="7" placeholder='{
-  "apiKey": "AIza...",
-  "authDomain": "your-app.firebaseapp.com",
-  "projectId": "your-app",
-  "storageBucket": "your-app.appspot.com",
-  "messagingSenderId": "...",
-  "appId": "..."
-}' class="w-full px-3.5 py-2 rounded-xl theme-input text-xs font-mono auto-wrap"></textarea>
-      </div>
-
-      <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
-        <button onclick="resetFirebaseConfig()" class="px-4 py-2 rounded-xl theme-elevated text-xs font-semibold text-rose-400">데모 모드로 초기화</button>
-        <button onclick="saveFirebaseConfig()" class="px-5 py-2 rounded-xl btn-neon text-xs font-semibold">저장 및 새로고침</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 토스트 메시지 -->
-  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[70] px-5 py-2.5 rounded-2xl btn-neon text-sm font-semibold shadow-xl"></div>
-
-  <!-- =========================================================
-       Firebase SDK (Modular v10 CDN) & 앱 로직
-       ========================================================= -->
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
     import {
       getAuth,
-      GoogleAuthProvider,
-      signInWithPopup,
+      createUserWithEmailAndPassword,
       signInWithEmailAndPassword,
       signOut,
       onAuthStateChanged
-    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
     import {
       getFirestore,
       collection,
-      getDocs,
       addDoc,
+      getDocs,
+      doc,
       updateDoc,
       deleteDoc,
-      doc,
+      query,
+      orderBy,
       serverTimestamp
-    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
-    /* =========================================================
-       [중요] GitHub Pages 배포 시 아래에 직접 입력해도 됩니다!
-       (또는 웹사이트의 '설정' 모달에서 입력하면 localStorage에 저장됨)
-       ========================================================= */
-    const DEFAULT_ADMIN_EMAIL = "your-email@gmail.com";
-    const DEFAULT_FIREBASE_CONFIG = {
-      // apiKey: "AIza...",
-      // authDomain: "your-project.firebaseapp.com",
-      // projectId: "your-project",
-      // storageBucket: "your-project.appspot.com",
-      // messagingSenderId: "123456789",
-      // appId: "1:123456789:web:abcdef"
+    const FIXED_EMAIL = "sun310tw@gmail.com";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBh_DkcWrJF8cT-h2KXK5w4zYti7aR38VY",
+      authDomain: "stem-5fc6c.firebaseapp.com",
+      projectId: "stem-5fc6c",
+      storageBucket: "stem-5fc6c.firebasestorage.app",
+      messagingSenderId: "1037521319855",
+      appId: "1:1037521319855:web:51180dcff79ae30d86a15a"
     };
 
-    // 샘플 문제 (데모 모드 초기 데이터)
-    const SAMPLE_PROBLEMS = [
-      {
-        id: "sample-math-1",
-        category: "math",
-        title: "이차방정식의 판별식과 실근의 개수",
-        tags: ["대수학", "이차방정식", "기초"],
-        createdAt: "2026-12-30",
-        blocks: [
-          { type: "text", content: "다음 이차방정식이 <b>서로 다른 두 실근</b>을 갖도록 하는 실수 <i>k</i>의 값의 범위를 구하시오." },
-          { type: "latex", content: "x^2 - 2(k+1)x + k^2 + 3 = 0" }
-        ],
-        solutionText: "짝수 판별식 $\\frac{D}{4} = (k+1)^2 - (k^2 + 3) > 0$ 을 풀면:\n$k^2 + 2k + 1 - k^2 - 3 > 0 \\implies 2k - 2 > 0 \\implies k > 1$ 입니다.",
-        solutionCodeLang: "",
-        solutionCode: ""
-      },
-      {
-        id: "sample-science-1",
-        category: "science",
-        title: "자유 낙하 운동과 역학적 에너지 보존",
-        tags: ["물리", "에너지보존", "역학"],
-        createdAt: "2026-12-29",
-        blocks: [
-          { type: "text", content: "질량 $m = 2\\,\\text{kg}$ 인 물체를 지면으로부터 높이 $h = 20\\,\\text{m}$ 에서 가만히 놓았다. 공기 저항을 무시할 때 지면에 도달하기 직전의 속력 $v$ 를 구하시오. (단, $g = 10\\,\\text{m/s}^2$)" },
-          { type: "latex", content: "mgh = \\frac{1}{2}mv^2" }
-        ],
-        solutionText: "역학적 에너지 보존 법칙에 의해 $v = \\sqrt{2gh} = \\sqrt{2 \\times 10 \\times 20} = \\sqrt{400} = 20\\,\\text{m/s}$ 입니다.",
-        solutionCodeLang: "",
-        solutionCode: ""
-      },
-      {
-        id: "sample-coding-1",
-        category: "coding",
-        title: "피보나치 수열 (동적 계획법)",
-        tags: ["알고리즘", "DP", "Python"],
-        createdAt: "2026-12-28",
-        blocks: [
-          { type: "text", content: "정수 <code>n</code>이 주어질 때, <b>n번째 피보나치 수</b>를 $O(n)$ 시간에 구하는 함수를 작성하시오." },
-          { type: "code", lang: "python", content: "def fib(n: int) -> int:\n    # 여기에 코드를 작성하세요\n    pass" }
-        ],
-        solutionText: "반복문과 두 개의 변수를 사용하면 공간 복잡도 $O(1)$ 로 효율적으로 계산할 수 있습니다.",
-        solutionCodeLang: "python",
-        solutionCode: "def fib(n: int) -> int:\n    if n <= 1:\n        return n\n    a, b = 0, 1\n    for _ in range(2, n + 1):\n        a, b = b, a + b\n    return b\n\nprint(fib(10))  # 55"
-      }
-    ];
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
 
-    // 전역 상태
-    const state = {
-      theme: localStorage.getItem("stem_theme") || "synthwave",
-      category: "all",
-      problems: [],
-      currentProblem: null,
-      editingId: null,
-      editorBlocks: [],
-      isAdmin: false,
-      user: null,
-      useFirebase: false,
-      adminEmail: DEFAULT_ADMIN_EMAIL,
-      firebaseConfig: DEFAULT_FIREBASE_CONFIG
+    const THEME_STORAGE_KEY = "stem_memo_global_theme";
+    const FONT_STORAGE_KEY = "stem_memo_title_body_font";
+
+    const LANGUAGE_MODE_MAP = {
+      text: "text/plain",
+      c: "text/x-csrc",
+      cpp: "text/x-c++src",
+      python: "python",
+      javascript: "javascript",
+      htmlmixed: "htmlmixed",
+      css: "css",
+      json: { name: "javascript", json: true }
     };
 
-    let fbApp = null;
-    let fbAuth = null;
-    let fbDb = null;
+    const VALID_THEMES = new Set([
+      "synthwave84",
+      "monokai",
+      "abcdef",
+      "dracula",
+      "material-ocean",
+      "default"
+    ]);
 
-    // 초기화
-    async function init() {
-      applyTheme(state.theme);
-      loadSavedSettings();
+    const VALID_FONTS = new Set([
+      "default",
+      "noto-sans",
+      "nanum-gothic",
+      "fira-code",
+      "jetbrains-mono",
+      "consolas"
+    ]);
 
-      const hasValidConfig = state.firebaseConfig && state.firebaseConfig.apiKey && state.firebaseConfig.projectId;
-      if (hasValidConfig) {
-        try {
-          fbApp = initializeApp(state.firebaseConfig);
-          fbAuth = getAuth(fbApp);
-          fbDb = getFirestore(fbApp);
-          state.useFirebase = true;
-          updateModeBanner(true);
+    const authSection = document.getElementById("auth-section");
+    const memoSection = document.getElementById("memo-section");
+    const fixedEmailDisplay = document.getElementById("fixed-email-display");
+    const passwordInput = document.getElementById("password-input");
+    const loginBtn = document.getElementById("login-btn");
+    const signupBtn = document.getElementById("signup-btn");
+    const logoutBtn = document.getElementById("logout-btn");
+    const authStatus = document.getElementById("auth-status");
+    const currentUserIdEl = document.getElementById("current-user-id");
 
-          onAuthStateChanged(fbAuth, (user) => {
-            state.user = user;
-            state.isAdmin = Boolean(user && user.email && user.email.toLowerCase() === state.adminEmail.toLowerCase());
-            updateAuthUI();
-            loadProblems();
-          });
-        } catch (err) {
-          console.error("Firebase 초기화 실패:", err);
-          showToast("Firebase 초기화 실패: 데모 모드로 전환합니다.");
-          state.useFirebase = false;
-          updateModeBanner(false);
-          loadProblems();
-        }
-      } else {
-        state.useFirebase = false;
-        updateModeBanner(false);
-        const demoAdmin = sessionStorage.getItem("stem_demo_admin") === "1";
-        if (demoAdmin) {
-          state.isAdmin = true;
-          state.user = { email: "demo-admin@local" };
-        }
-        updateAuthUI();
-        loadProblems();
-      }
+    fixedEmailDisplay.textContent = FIXED_EMAIL;
 
-      setCategory("all");
-      initCanvas();
-      lucide.createIcons();
+    const memoTitleInput = document.getElementById("memo-title");
+    const languageSelect = document.getElementById("language-select");
+    const globalThemeSelect = document.getElementById("global-theme-select");
+    const memoFontSelect = document.getElementById("memo-font-select");
+    const editorContainer = document.getElementById("memo-editor-container");
+    const saveMemoBtn = document.getElementById("save-memo-btn");
+    const cancelEditBtn = document.getElementById("cancel-edit-btn");
+    const memoStatus = document.getElementById("memo-status");
+    const memoListEl = document.getElementById("memo-list");
+
+    const savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
+    let currentGlobalTheme = VALID_THEMES.has(savedTheme) ? savedTheme : "synthwave84";
+
+    const savedFont = localStorage.getItem(FONT_STORAGE_KEY);
+    let currentMemoFont = VALID_FONTS.has(savedFont) ? savedFont : "default";
+
+    const viewerEditors = [];
+
+    const editor = CodeMirror(editorContainer, {
+      value: "",
+      mode: LANGUAGE_MODE_MAP[languageSelect.value],
+      theme: currentGlobalTheme,
+      lineNumbers: true,
+      indentUnit: 4,
+      tabSize: 4,
+      lineWrapping: true
+    });
+    editor.setSize("100%", 250);
+
+    function refreshAllMemoEditors() {
+      setTimeout(() => {
+        editor.refresh();
+        viewerEditors.forEach((vEditor) => vEditor.refresh());
+      }, 40);
     }
 
-    function loadSavedSettings() {
-      const savedEmail = localStorage.getItem("stem_admin_email");
-      const savedCfg = localStorage.getItem("stem_firebase_config");
-      if (savedEmail) state.adminEmail = savedEmail;
-      if (savedCfg) {
-        try {
-          state.firebaseConfig = JSON.parse(savedCfg);
-        } catch {}
-      }
-      document.getElementById("cfgAdminEmail").value = state.adminEmail || "";
-      document.getElementById("cfgFirebaseJson").value =
-        Object.keys(state.firebaseConfig || {}).length > 0 ? JSON.stringify(state.firebaseConfig, null, 2) : "";
-    }
+    function applyGlobalTheme(themeName) {
+      currentGlobalTheme = VALID_THEMES.has(themeName) ? themeName : "synthwave84";
+      document.body.setAttribute("data-ui-theme", currentGlobalTheme);
+      localStorage.setItem(THEME_STORAGE_KEY, currentGlobalTheme);
+      globalThemeSelect.value = currentGlobalTheme;
 
-    function updateModeBanner(isFb) {
-      const dot = document.getElementById("modeDot");
-      const text = document.getElementById("modeText");
-      const demoBox = document.getElementById("demoLoginBox");
-      if (isFb) {
-        dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-400";
-        text.innerHTML = `<strong>Firebase 연결됨</strong> (${state.firebaseConfig.projectId}) — 실시간 Firestore DB 사용 중`;
-        demoBox.classList.add("hidden");
-      } else {
-        dot.className = "w-2.5 h-2.5 rounded-full bg-amber-400";
-        text.innerHTML = `<strong>데모 모드(localStorage)</strong>로 실행 중입니다. 상단 <b>설정</b>에서 Firebase Config와 관리자 이메일을 입력하면 클라우드 DB로 전환됩니다.`;
-        demoBox.classList.remove("hidden");
-      }
-    }
-
-    function updateAuthUI() {
-      const authArea = document.getElementById("authArea");
-      const newBtn = document.getElementById("newProblemBtn");
-      const adminBadge = document.getElementById("adminBadge");
-
-      if (state.isAdmin) {
-        newBtn.classList.remove("hidden");
-        newBtn.classList.add("flex");
-        adminBadge.classList.remove("hidden");
-      } else {
-        newBtn.classList.add("hidden");
-        newBtn.classList.remove("flex");
-        adminBadge.classList.add("hidden");
-      }
-
-      if (state.user) {
-        authArea.innerHTML = `
-          <span class="hidden lg:inline text-xs" style="color:var(--text-muted)">${escapeHtml(state.user.email || "")}</span>
-          <button onclick="logoutUser()" class="px-3 py-2 rounded-xl theme-elevated text-xs font-semibold hover:opacity-85">로그아웃</button>
-        `;
-      } else {
-        authArea.innerHTML = `
-          <button onclick="openAuthModal()" class="px-3 py-2 rounded-xl theme-elevated text-xs sm:text-sm font-semibold flex items-center gap-1.5 hover:opacity-85">
-            <i data-lucide="log-in" class="w-4 h-4"></i>
-            <span class="hidden sm:inline">관리자 로그인</span>
-          </button>
-        `;
-      }
-      lucide.createIcons();
-    }
-
-    /* =========================================================
-       데이터 로드 / 저장 / 삭제 (Firestore & localStorage)
-       ========================================================= */
-    async function loadProblems() {
-      if (state.useFirebase && fbDb) {
-        try {
-          const snap = await getDocs(collection(fbDb, "problems"));
-          state.problems = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-          state.problems.sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
-        } catch (err) {
-          console.error(err);
-          showToast("Firestore 읽기 오류: 보안 규칙을 확인하세요.");
-          state.problems = [];
-        }
-      } else {
-        const raw = localStorage.getItem("stem_problems_demo");
-        if (raw) {
-          try { state.problems = JSON.parse(raw); } catch { state.problems = [...SAMPLE_PROBLEMS]; }
-        } else {
-          state.problems = [...SAMPLE_PROBLEMS];
-          localStorage.setItem("stem_problems_demo", JSON.stringify(state.problems));
-        }
-      }
-      renderProblems();
-    }
-
-    function persistDemoProblems() {
-      localStorage.setItem("stem_problems_demo", JSON.stringify(state.problems));
-    }
-
-    /* =========================================================
-       테마 전환 (Synthwave / White)
-       ========================================================= */
-    window.toggleTheme = function () {
-      state.theme = state.theme === "synthwave" ? "light" : "synthwave";
-      localStorage.setItem("stem_theme", state.theme);
-      applyTheme(state.theme);
-    };
-
-    function applyTheme(theme) {
-      document.documentElement.setAttribute("data-theme", theme);
-      const darkCss = document.getElementById("hljs-theme-dark");
-      const lightCss = document.getElementById("hljs-theme-light");
-      const icon = document.getElementById("themeIcon");
-      const label = document.getElementById("themeLabel");
-
-      if (theme === "synthwave") {
-        darkCss.disabled = false;
-        lightCss.disabled = true;
-        icon.setAttribute("data-lucide", "sun");
-        label.textContent = "화이트";
-      } else {
-        darkCss.disabled = true;
-        lightCss.disabled = false;
-        icon.setAttribute("data-lucide", "sparkles");
-        label.textContent = "Synthwave";
-      }
-      lucide.createIcons();
-    }
-
-    /* =========================================================
-       카테고리 필터 & 검색 & 카드 렌더링
-       ========================================================= */
-    window.setCategory = function (cat) {
-      state.category = cat;
-      document.querySelectorAll(".cat-tab").forEach((btn) => {
-        if (btn.dataset.cat === cat) {
-          btn.className = "cat-tab px-4 py-2 rounded-xl text-sm font-semibold btn-neon transition";
-        } else {
-          btn.className = "cat-tab px-4 py-2 rounded-xl text-sm font-semibold theme-elevated transition hover:opacity-85";
-        }
+      editor.setOption("theme", currentGlobalTheme);
+      viewerEditors.forEach((vEditor) => {
+        vEditor.setOption("theme", currentGlobalTheme);
       });
-      renderProblems();
-    };
+      refreshAllMemoEditors();
+    }
 
-    window.renderProblems = function () {
-      const grid = document.getElementById("problemsGrid");
-      const empty = document.getElementById("emptyState");
-      const countText = document.getElementById("problemCountText");
-      const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
+    function applyMemoFont(fontName) {
+      currentMemoFont = VALID_FONTS.has(fontName) ? fontName : "default";
+      document.body.setAttribute("data-memo-font", currentMemoFont);
+      localStorage.setItem(FONT_STORAGE_KEY, currentMemoFont);
+      memoFontSelect.value = currentMemoFont;
+      refreshAllMemoEditors();
+    }
 
-      const filtered = state.problems.filter((p) => {
-        const matchCat = state.category === "all" || p.category === state.category;
-        if (!matchCat) return false;
-        if (!q) return true;
-        const inTitle = (p.title || "").toLowerCase().includes(q);
-        const inTags = (p.tags || []).some((t) => t.toLowerCase().includes(q));
-        const inBlocks = (p.blocks || []).some((b) => (b.content || "").toLowerCase().includes(q));
-        return inTitle || inTags || inBlocks;
-      });
+    function applyEditorLanguage() {
+      const lang = languageSelect.value;
+      editor.setOption("mode", LANGUAGE_MODE_MAP[lang] || "text/plain");
+    }
 
-      countText.textContent = `총 ${filtered.length}개의 문제`;
+    applyGlobalTheme(currentGlobalTheme);
+    applyMemoFont(currentMemoFont);
 
-      if (filtered.length === 0) {
-        grid.innerHTML = "";
-        empty.classList.remove("hidden");
+    globalThemeSelect.addEventListener("change", (e) => {
+      applyGlobalTheme(e.target.value);
+    });
+
+    memoFontSelect.addEventListener("change", (e) => {
+      applyMemoFont(e.target.value);
+    });
+
+    languageSelect.addEventListener("change", applyEditorLanguage);
+
+    let editingMemoId = null;
+
+    function setAuthMessage(msg) {
+      authStatus.textContent = msg;
+    }
+
+    function setMemoMessage(msg) {
+      memoStatus.textContent = msg;
+    }
+
+    function resetMemoForm() {
+      editingMemoId = null;
+      memoTitleInput.value = "";
+      languageSelect.value = "text";
+      applyEditorLanguage();
+      editor.setValue("");
+      saveMemoBtn.textContent = "메모 저장";
+      cancelEditBtn.classList.add("hidden");
+    }
+
+    signupBtn.addEventListener("click", async () => {
+      const password = passwordInput.value;
+      if (password.length < 6) {
+        setAuthMessage("비밀번호는 6자 이상이어야 합니다.");
         return;
       }
 
-      empty.classList.add("hidden");
-      grid.innerHTML = filtered.map((p) => {
-        const meta = getCatMeta(p.category);
-        const previewText = stripTags((p.blocks || []).find((b) => b.type === "text")?.content || "문제 내용을 확인하려면 클릭하세요.");
-        const tagsHtml = (p.tags || []).slice(0, 3).map((t) =>
-          `<span class="px-2 py-0.5 rounded-md text-[11px] theme-elevated" style="color:var(--text-secondary)">#${escapeHtml(t)}</span>`
-        ).join("");
-        return `
-          <article onclick="openViewModal('${p.id}')" class="theme-surface rounded-2xl p-5 cursor-pointer hover:-translate-y-1 transition duration-200 flex flex-col justify-between gap-4">
-            <div>
-              <div class="flex items-center justify-between gap-2 mb-3">
-                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${meta.badge}">${meta.label}</span>
-                <span class="text-[11px]" style="color:var(--text-muted)">${escapeHtml(p.createdAt || "")}</span>
-              </div>
-              <h3 class="font-bold text-base mb-2 auto-wrap">${escapeHtml(p.title)}</h3>
-              <p class="text-xs line-clamp-2 auto-wrap" style="color:var(--text-secondary)">${escapeHtml(previewText)}</p>
-            </div>
-            <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t" style="border-color:var(--border-color)">
-              <div class="flex flex-wrap gap-1">${tagsHtml}</div>
-              <span class="text-xs font-semibold" style="color:var(--accent-2)">풀어보기 →</span>
-            </div>
-          </article>
-        `;
-      }).join("");
-    };
-
-    function getCatMeta(cat) {
-      if (cat === "math") return { label: "📐 수학", badge: "badge-math" };
-      if (cat === "science") return { label: "🔬 과학", badge: "badge-science" };
-      return { label: "💻 코딩", badge: "badge-coding" };
-    }
-
-    /* =========================================================
-       문제 상세 보기 모달
-       ========================================================= */
-    window.openViewModal = function (id) {
-      const p = state.problems.find((x) => x.id === id);
-      if (!p) return;
-      state.currentProblem = p;
-
-      const meta = getCatMeta(p.category);
-      document.getElementById("viewCategoryBadge").className = `px-2.5 py-0.5 rounded-full text-xs font-bold ${meta.badge}`;
-      document.getElementById("viewCategoryBadge").textContent = meta.label;
-      document.getElementById("viewDate").textContent = p.createdAt || "";
-      document.getElementById("viewTitle").textContent = p.title;
-      document.getElementById("viewTags").innerHTML = (p.tags || []).map((t) =>
-        `<span class="px-2 py-0.5 rounded-md text-xs theme-elevated" style="color:var(--text-secondary)">#${escapeHtml(t)}</span>`
-      ).join("");
-
-      // 관리자 버튼 표시 제어
-      document.getElementById("viewEditBtn").classList.toggle("hidden", !state.isAdmin);
-      document.getElementById("viewDeleteBtn").classList.toggle("hidden", !state.isAdmin);
-
-      // 본문 블록 렌더링
-      const container = document.getElementById("viewBlocksContainer");
-      container.innerHTML = (p.blocks || []).map((b) => {
-        if (b.type === "text") {
-          return `<div class="rich-content auto-wrap">${b.content || ""}</div>`;
+      setAuthMessage("고정 계정 생성 중...");
+      try {
+        await createUserWithEmailAndPassword(auth, FIXED_EMAIL, password);
+        setAuthMessage("");
+      } catch (err) {
+        if (err.code === "auth/email-already-in-use") {
+          setAuthMessage("이미 생성된 계정입니다. 로그인 버튼을 눌러 주세요.");
+        } else {
+          setAuthMessage("계정 생성 실패: " + err.message);
         }
-        if (b.type === "latex") {
-          return `<div class="latex-block p-3 rounded-xl theme-elevated overflow-x-auto text-center">$$${b.content || ""}$$</div>`;
-        }
-        if (b.type === "code") {
-          return `<pre class="code-wrap"><code class="language-${escapeHtml(b.lang || "plaintext")}">${escapeHtml(b.content || "")}</code></pre>`;
-        }
-        if (b.type === "image") {
-          return `<div class="flex justify-center"><img src="${b.content}" alt="문제 그림" class="max-w-full h-auto rounded-2xl border bg-white" style="border-color:var(--border-color)" /></div>`;
-        }
-        return "";
-      }).join("");
-
-      // 정답/해설 or 예제 소스 초기 숨김
-      const isCoding = p.category === "coding";
-      document.getElementById("toggleSolutionLabel").textContent = isCoding ? "예제 소스 보기" : "정답 및 해설 보기";
-      document.getElementById("solutionPanelTitle").textContent = isCoding ? "예제 소스" : "정답 및 해설";
-      document.getElementById("solutionPanel").classList.add("hidden");
-
-      const solParts = [];
-      if (p.solutionText) solParts.push(`<div class="auto-wrap">${escapeHtml(p.solutionText)}</div>`);
-      if (p.solutionCode) {
-        solParts.push(`<pre class="code-wrap"><code class="language-${escapeHtml(p.solutionCodeLang || "plaintext")}">${escapeHtml(p.solutionCode)}</code></pre>`);
       }
-      document.getElementById("solutionContent").innerHTML = solParts.length
-        ? solParts.join("")
-        : `<p style="color:var(--text-muted)">등록된 해설이 없습니다.</p>`;
+    });
 
-      document.getElementById("viewModal").classList.remove("hidden");
-      renderMathAndCode(document.getElementById("viewModal"));
-      lucide.createIcons();
-    };
-
-    window.toggleSolution = function () {
-      const panel = document.getElementById("solutionPanel");
-      const label = document.getElementById("toggleSolutionLabel");
-      const isCoding = state.currentProblem?.category === "coding";
-      const willShow = panel.classList.contains("hidden");
-      panel.classList.toggle("hidden", !willShow);
-      label.textContent = willShow
-        ? (isCoding ? "예제 소스 숨기기" : "정답 및 해설 숨기기")
-        : (isCoding ? "예제 소스 보기" : "정답 및 해설 보기");
-      if (willShow) renderMathAndCode(panel);
-    };
-
-    function renderMathAndCode(root) {
-      if (window.renderMathInElement) {
-        renderMathInElement(root, {
-          delimiters: [
-            { left: "$$", right: "$$", display: true },
-            { left: "$", right: "$", display: false }
-          ],
-          throwOnError: false
-        });
+    loginBtn.addEventListener("click", async () => {
+      const password = passwordInput.value;
+      if (!password) {
+        setAuthMessage("비밀번호를 입력해 주세요.");
+        return;
       }
-      if (window.hljs) {
-        root.querySelectorAll("pre code").forEach((el) => {
-          hljs.highlightElement(el);
-        });
+
+      setAuthMessage("로그인 중...");
+      try {
+        await signInWithEmailAndPassword(auth, FIXED_EMAIL, password);
+        setAuthMessage("");
+      } catch (err) {
+        if (err.code === "auth/invalid-credential" || err.code === "auth/user-not-found" || err.code === "auth/wrong-password") {
+          setAuthMessage("비밀번호가 올바르지 않습니다.");
+        } else {
+          setAuthMessage("로그인 실패: " + err.message);
+        }
       }
-    }
+    });
 
-    /* =========================================================
-       문제 작성 / 수정 에디터 (블록형)
-       ========================================================= */
-    window.openEditorModal = function (problem = null) {
-      if (!state.isAdmin) return showToast("관리자만 문제를 작성할 수 있습니다.");
-      state.editingId = problem ? problem.id : null;
-      document.getElementById("editorModalTitle").textContent = problem ? "문제 수정" : "새 문제 작성";
-      document.getElementById("editTitle").value = problem ? problem.title : "";
-      document.getElementById("editCategory").value = problem ? problem.category : "math";
-      document.getElementById("editTags").value = problem ? (problem.tags || []).join(", ") : "";
-      document.getElementById("editSolutionText").value = problem ? (problem.solutionText || "") : "";
-      document.getElementById("editSolutionCodeLang").value = problem ? (problem.solutionCodeLang || "") : "";
-      document.getElementById("editSolutionCode").value = problem ? (problem.solutionCode || "") : "";
-      state.editorBlocks = problem
-        ? JSON.parse(JSON.stringify(problem.blocks || []))
-        : [{ type: "text", content: "" }];
+    logoutBtn.addEventListener("click", async () => {
+      resetMemoForm();
+      await signOut(auth);
+    });
 
-      updateSolutionLabelsInEditor();
-      renderEditorBlocks();
-      document.getElementById("editorModal").classList.remove("hidden");
-      lucide.createIcons();
-    };
+    saveMemoBtn.addEventListener("click", async () => {
+      const user = auth.currentUser;
+      if (!user) return;
 
-    window.editCurrentProblem = function () {
-      if (!state.currentProblem) return;
-      const p = state.currentProblem;
-      closeModal("viewModal");
-      openEditorModal(p);
-    };
+      const title = memoTitleInput.value.trim();
+      const content = editor.getValue();
+      const language = languageSelect.value;
 
-    window.deleteCurrentProblem = async function () {
-      if (!state.isAdmin || !state.currentProblem) return;
-      const id = state.currentProblem.id;
-      if (state.useFirebase && fbDb) {
-        await deleteDoc(doc(fbDb, "problems", id));
-      } else {
-        state.problems = state.problems.filter((x) => x.id !== id);
-        persistDemoProblems();
+      if (!title && !content.trim()) {
+        setMemoMessage("제목이나 내용 중 하나는 입력해 주세요.");
+        return;
       }
-      closeModal("viewModal");
-      await loadProblems();
-      showToast("문제가 삭제되었습니다.");
-    };
 
-    window.updateSolutionLabelsInEditor = function () {
-      const cat = document.getElementById("editCategory").value;
-      document.getElementById("editSolutionLabel").textContent =
-        cat === "coding"
-          ? "예제 소스 및 설명 (보기 화면에서 '예제 소스 보기' 클릭 시 표시)"
-          : "정답 및 해설 (보기 화면에서 '정답 및 해설 보기' 클릭 시 표시)";
-    };
-
-    window.addBlock = function (type, content = "") {
-      if (type === "code") state.editorBlocks.push({ type, lang: "python", content });
-      else state.editorBlocks.push({ type, content });
-      renderEditorBlocks();
-    };
-
-    window.removeBlock = function (idx) {
-      state.editorBlocks.splice(idx, 1);
-      renderEditorBlocks();
-    };
-
-    window.moveBlock = function (idx, dir) {
-      const target = idx + dir;
-      if (target < 0 || target >= state.editorBlocks.length) return;
-      const tmp = state.editorBlocks[idx];
-      state.editorBlocks[idx] = state.editorBlocks[target];
-      state.editorBlocks[target] = tmp;
-      renderEditorBlocks();
-    };
-
-    window.applyFormat = function (idx, tag) {
-      const ta = document.getElementById(`block-ta-${idx}`);
-      if (!ta) return;
-      const start = ta.selectionStart;
-      const end = ta.selectionEnd;
-      const val = ta.value;
-      const sel = val.slice(start, end) || "텍스트";
-      let wrap = `<b>${sel}</b>`;
-      if (tag === "i") wrap = `<i>${sel}</i>`;
-      if (tag === "u") wrap = `<u>${sel}</u>`;
-      if (tag === "quote") wrap = `<blockquote>${sel}</blockquote>`;
-      if (tag === "ul") wrap = `<ul><li>${sel}</li></ul>`;
-      ta.value = val.slice(0, start) + wrap + val.slice(end);
-      state.editorBlocks[idx].content = ta.value;
-    };
-
-    function renderEditorBlocks() {
-      const list = document.getElementById("editorBlocksList");
-      list.innerHTML = state.editorBlocks.map((b, idx) => {
-        const header = `
-          <div class="flex items-center justify-between mb-2">
-            <span class="text-[11px] font-bold uppercase tracking-wide" style="color:var(--accent-2)">
-              ${b.type === "text" ? "서식 텍스트" : b.type === "latex" ? "LaTeX 수식" : b.type === "code" ? "코드 블록" : "그림(캔버스)"}
-            </span>
-            <div class="flex items-center gap-1">
-              <button type="button" onclick="moveBlock(${idx}, -1)" class="px-2 py-0.5 rounded theme-elevated text-xs">↑</button>
-              <button type="button" onclick="moveBlock(${idx}, 1)" class="px-2 py-0.5 rounded theme-elevated text-xs">↓</button>
-              <button type="button" onclick="removeBlock(${idx})" class="px-2 py-0.5 rounded theme-elevated text-xs text-rose-400">삭제</button>
-            </div>
-          </div>`;
-
-        if (b.type === "text") {
-          return `
-            <div class="p-3.5 rounded-2xl theme-elevated">
-              ${header}
-              <div class="flex flex-wrap gap-1 mb-2">
-                <button type="button" onclick="applyFormat(${idx}, 'b')" class="px-2 py-0.5 rounded theme-input text-xs font-bold">B</button>
-                <button type="button" onclick="applyFormat(${idx}, 'i')" class="px-2 py-0.5 rounded theme-input text-xs italic">I</button>
-                <button type="button" onclick="applyFormat(${idx}, 'u')" class="px-2 py-0.5 rounded theme-input text-xs underline">U</button>
-                <button type="button" onclick="applyFormat(${idx}, 'quote')" class="px-2 py-0.5 rounded theme-input text-xs">인용</button>
-                <button type="button" onclick="applyFormat(${idx}, 'ul')" class="px-2 py-0.5 rounded theme-input text-xs">목록</button>
-              </div>
-              <textarea id="block-ta-${idx}" rows="3" oninput="state.editorBlocks[${idx}].content = this.value" placeholder="내용을 입력하세요. 인라인 수식은 $x^2$ 형식으로 쓸 수 있습니다." class="w-full px-3 py-2 rounded-xl theme-input text-sm auto-wrap">${escapeHtml(b.content)}</textarea>
-            </div>`;
-        }
-        if (b.type === "latex") {
-          return `
-            <div class="p-3.5 rounded-2xl theme-elevated">
-              ${header}
-              <textarea rows="2" oninput="state.editorBlocks[${idx}].content = this.value; updateLatexPreview(${idx}, this.value)" placeholder="예: \\int_{0}^{1} x^2\\,dx = \\frac{1}{3}" class="w-full px-3 py-2 rounded-xl theme-input text-sm font-mono auto-wrap">${escapeHtml(b.content)}</textarea>
-              <div id="latex-prev-${idx}" class="mt-2 p-2.5 rounded-xl theme-input text-center text-sm min-h-[40px]">$$${b.content}$$</div>
-            </div>`;
-        }
-        if (b.type === "code") {
-          return `
-            <div class="p-3.5 rounded-2xl theme-elevated">
-              ${header}
-              <select onchange="state.editorBlocks[${idx}].lang = this.value" class="mb-2 px-2.5 py-1 rounded-lg theme-input text-xs">
-                ${["python", "javascript", "cpp", "c", "java", "html"].map((l) =>
-                  `<option value="${l}" ${b.lang === l ? "selected" : ""}>${l}</option>`
-                ).join("")}
-              </select>
-              <textarea rows="4" oninput="state.editorBlocks[${idx}].content = this.value" placeholder="코드를 입력하세요." class="w-full px-3 py-2 rounded-xl theme-input text-xs font-mono auto-wrap">${escapeHtml(b.content)}</textarea>
-            </div>`;
-        }
-        if (b.type === "image") {
-          return `
-            <div class="p-3.5 rounded-2xl theme-elevated">
-              ${header}
-              <img src="${b.content}" class="max-h-56 rounded-xl bg-white border mx-auto" />
-            </div>`;
-        }
-        return "";
-      }).join("");
-
-      state.editorBlocks.forEach((b, idx) => {
-        if (b.type === "latex") {
-          const el = document.getElementById(`latex-prev-${idx}`);
-          if (el && window.renderMathInElement) {
-            renderMathInElement(el, { delimiters: [{ left: "$$", right: "$$", display: true }], throwOnError: false });
-          }
-        }
-      });
-    }
-
-    window.state = state;
-    window.updateLatexPreview = function (idx, val) {
-      const el = document.getElementById(`latex-prev-${idx}`);
-      if (!el) return;
-      el.textContent = `$$${val}$$`;
-      if (window.renderMathInElement) {
-        renderMathInElement(el, { delimiters: [{ left: "$$", right: "$$", display: true }], throwOnError: false });
-      }
-    };
-
-    window.saveProblem = async function () {
-      const title = document.getElementById("editTitle").value.trim();
-      if (!title) return showToast("문제 제목을 입력하세요.");
-
-      const payload = {
-        title,
-        category: document.getElementById("editCategory").value,
-        tags: document.getElementById("editTags").value.split(",").map((s) => s.trim()).filter(Boolean),
-        blocks: state.editorBlocks,
-        solutionText: document.getElementById("editSolutionText").value.trim(),
-        solutionCodeLang: document.getElementById("editSolutionCodeLang").value,
-        solutionCode: document.getElementById("editSolutionCode").value,
-        createdAt: new Date().toISOString().slice(0, 10)
-      };
+      setMemoMessage("저장 중...");
+      const userMemosCol = collection(db, "users", user.uid, "memos");
 
       try {
-        if (state.useFirebase && fbDb) {
-          if (state.editingId) {
-            await updateDoc(doc(fbDb, "problems", state.editingId), payload);
-          } else {
-            await addDoc(collection(fbDb, "problems"), { ...payload, timestamp: serverTimestamp() });
-          }
+        if (editingMemoId) {
+          const memoDocRef = doc(db, "users", user.uid, "memos", editingMemoId);
+          await updateDoc(memoDocRef, {
+            title: title || "제목 없음",
+            content,
+            language,
+            updatedAt: serverTimestamp()
+          });
+          setMemoMessage("메모가 수정되었습니다.");
         } else {
-          if (state.editingId) {
-            const i = state.problems.findIndex((p) => p.id === state.editingId);
-            if (i >= 0) state.problems[i] = { ...state.problems[i], ...payload };
-          } else {
-            state.problems.unshift({ id: "local-" + Date.now(), ...payload });
-          }
-          persistDemoProblems();
+          await addDoc(userMemosCol, {
+            title: title || "제목 없음",
+            content,
+            language,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp()
+          });
+          setMemoMessage("메모가 저장되었습니다.");
         }
-        closeModal("editorModal");
-        await loadProblems();
-        showToast("문제가 저장되었습니다!");
+        resetMemoForm();
+        await loadMemos(user.uid);
       } catch (err) {
-        console.error(err);
-        showToast("저장 실패: 권한 또는 네트워크를 확인하세요.");
+        setMemoMessage("저장 실패 (Firestore 규칙을 확인해 주세요): " + err.message);
       }
-    };
+    });
 
-    /* =========================================================
-       캔버스 드로잉 도구 (직선, 원, 부채꼴, 그래프, 텍스트, 자유곡선)
-       ========================================================= */
-    let canvas, ctx;
-    let drawTool = "pen";
-    let showGrid = true;
-    let isDrawing = false;
-    let startX = 0, startY = 0;
-    let snapshot = null;
-    const undoStack = [];
+    cancelEditBtn.addEventListener("click", () => {
+      resetMemoForm();
+      setMemoMessage("");
+    });
 
-    function initCanvas() {
-      canvas = document.getElementById("drawingCanvas");
-      ctx = canvas.getContext("2d");
-      setDrawTool("pen");
-      resetCanvasBg();
+    async function loadMemos(uid) {
+      viewerEditors.length = 0;
+      memoListEl.innerHTML = '<p class="empty">메모를 불러오는 중...</p>';
+      try {
+        const q = query(collection(db, "users", uid, "memos"), orderBy("createdAt", "desc"));
+        const snapshot = await getDocs(q);
 
-      const getPos = (e) => {
-        const rect = canvas.getBoundingClientRect();
-        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-        return {
-          x: (clientX - rect.left) * (canvas.width / rect.width),
-          y: (clientY - rect.top) * (canvas.height / rect.height)
-        };
-      };
-
-      const start = (e) => {
-        e.preventDefault();
-        const pos = getPos(e);
-        if (drawTool === "text") {
-          const txt = window.prompt("삽입할 텍스트를 입력하세요:");
-          if (txt) {
-            saveUndo();
-            ctx.fillStyle = document.getElementById("drawColor").value;
-            ctx.font = `600 ${Math.max(14, Number(document.getElementById("drawSize").value) * 5)}px Inter, sans-serif`;
-            ctx.fillText(txt, pos.x, pos.y);
-          }
+        if (snapshot.empty) {
+          memoListEl.innerHTML = '<p class="empty">아직 저장된 메모가 없습니다.</p>';
           return;
         }
-        saveUndo();
-        isDrawing = true;
-        startX = pos.x;
-        startY = pos.y;
-        snapshot = ctx.getImageData(0, 0, canvas.width, canvas.height);
-        ctx.beginPath();
-        ctx.strokeStyle = document.getElementById("drawColor").value;
-        ctx.lineWidth = Number(document.getElementById("drawSize").value);
-        ctx.lineCap = "round";
-        ctx.lineJoin = "round";
-        if (drawTool === "pen") ctx.moveTo(startX, startY);
-      };
 
-      const move = (e) => {
-        if (!isDrawing) return;
-        e.preventDefault();
-        const pos = getPos(e);
-        if (drawTool === "pen") {
-          ctx.lineTo(pos.x, pos.y);
-          ctx.stroke();
-        } else {
-          ctx.putImageData(snapshot, 0, 0);
-          ctx.beginPath();
-          if (drawTool === "line") {
-            ctx.moveTo(startX, startY);
-            ctx.lineTo(pos.x, pos.y);
-            ctx.stroke();
-          } else if (drawTool === "circle") {
-            const r = Math.hypot(pos.x - startX, pos.y - startY);
-            ctx.arc(startX, startY, r, 0, Math.PI * 2);
-            ctx.stroke();
-          } else if (drawTool === "sector") {
-            const r = Math.hypot(pos.x - startX, pos.y - startY);
-            const startAng = Math.atan2(pos.y - startY, pos.x - startX);
-            const deg = Number(document.getElementById("sectorAngle").value) || 90;
-            const endAng = startAng + (deg * Math.PI) / 180;
-            ctx.moveTo(startX, startY);
-            ctx.arc(startX, startY, r, startAng, endAng);
-            ctx.closePath();
-            ctx.fillStyle = document.getElementById("drawColor").value + "22";
-            ctx.fill();
-            ctx.stroke();
-          }
-        }
-      };
+        memoListEl.innerHTML = "";
+        snapshot.forEach((docSnap) => {
+          const data = docSnap.data();
+          const memoLang = LANGUAGE_MODE_MAP[data.language] ? data.language : "text";
 
-      const end = () => { isDrawing = false; };
+          const item = document.createElement("div");
+          item.className = "memo-item";
 
-      canvas.addEventListener("mousedown", start);
-      canvas.addEventListener("mousemove", move);
-      window.addEventListener("mouseup", end);
-      canvas.addEventListener("touchstart", start, { passive: false });
-      canvas.addEventListener("touchmove", move, { passive: false });
-      canvas.addEventListener("touchend", end);
-    }
+          const headerEl = document.createElement("div");
+          headerEl.className = "memo-header";
 
-    function saveUndo() {
-      undoStack.push(ctx.getImageData(0, 0, canvas.width, canvas.height));
-      if (undoStack.length > 20) undoStack.shift();
-    }
+          const titleEl = document.createElement("div");
+          titleEl.className = "memo-title";
+          titleEl.textContent = data.title || "제목 없음";
 
-    function resetCanvasBg() {
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      if (showGrid) {
-        ctx.strokeStyle = "#e2e8f0";
-        ctx.lineWidth = 1;
-        for (let x = 0; x <= canvas.width; x += 20) {
-          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
-        }
-        for (let y = 0; y <= canvas.height; y += 20) {
-          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
-        }
-      }
-    }
+          const badgesEl = document.createElement("div");
+          badgesEl.className = "badges";
 
-    window.openDrawingModal = function () {
-      document.getElementById("drawingModal").classList.remove("hidden");
-    };
+          const langBadge = document.createElement("span");
+          langBadge.className = "badge";
+          langBadge.textContent = memoLang;
 
-    window.setDrawTool = function (tool) {
-      drawTool = tool;
-      document.querySelectorAll(".draw-tool-btn").forEach((b) => {
-        b.className = b.dataset.tool === tool
-          ? "draw-tool-btn px-3 py-1.5 rounded-lg text-xs font-semibold btn-neon"
-          : "draw-tool-btn px-3 py-1.5 rounded-lg text-xs font-semibold theme-elevated";
-      });
-    };
+          badgesEl.appendChild(langBadge);
+          headerEl.appendChild(titleEl);
+          headerEl.appendChild(badgesEl);
 
-    window.toggleCanvasGrid = function () {
-      showGrid = !showGrid;
-      document.getElementById("gridToggleBtn").textContent = showGrid ? "모눈 ON" : "모눈 OFF";
-      resetCanvasBg();
-    };
+          const highlightBox = document.createElement("div");
+          highlightBox.className = "memo-highlight-box";
 
-    window.drawCoordinateAxes = function () {
-      saveUndo();
-      const cx = canvas.width / 2, cy = canvas.height / 2;
-      ctx.strokeStyle = "#334155";
-      ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(canvas.width, cy); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, canvas.height); ctx.stroke();
-      ctx.fillStyle = "#334155";
-      ctx.font = "bold 13px Inter";
-      ctx.fillText("x", canvas.width - 16, cy - 8);
-      ctx.fillText("y", cx + 8, 16);
-      ctx.fillText("O", cx + 6, cy + 16);
-    };
+          const footerEl = document.createElement("div");
+          footerEl.className = "memo-footer";
 
-    window.plotFunctionGraph = function () {
-      const expr = document.getElementById("funcExpr").value.trim();
-      if (!expr) return;
-      saveUndo();
-      const cx = canvas.width / 2, cy = canvas.height / 2;
-      try {
-        const fn = new Function("x", `return ${expr};`);
-        ctx.strokeStyle = document.getElementById("drawColor").value;
-        ctx.lineWidth = Number(document.getElementById("drawSize").value);
-        ctx.beginPath();
-        let started = false;
-        for (let px = 0; px <= canvas.width; px += 2) {
-          const x = px - cx;
-          const y = fn(x);
-          if (Number.isFinite(y)) {
-            const py = cy - y;
-            if (!started) { ctx.moveTo(px, py); started = true; }
-            else ctx.lineTo(px, py);
+          const dateEl = document.createElement("span");
+          dateEl.className = "memo-date";
+          if (data.createdAt && typeof data.createdAt.toDate === "function") {
+            dateEl.textContent = data.createdAt.toDate().toLocaleString("ko-KR");
           } else {
-            started = false;
+            dateEl.textContent = "방금 전";
           }
-        }
-        ctx.stroke();
-      } catch {
-        showToast("함수 식이 올바르지 않습니다. 예: x*x/20");
+
+          const actionsEl = document.createElement("div");
+          actionsEl.className = "memo-actions";
+
+          const editBtn = document.createElement("button");
+          editBtn.className = "btn-edit";
+          editBtn.type = "button";
+          editBtn.textContent = "수정";
+          editBtn.addEventListener("click", () => {
+            editingMemoId = docSnap.id;
+            memoTitleInput.value = data.title || "";
+            languageSelect.value = memoLang;
+            applyEditorLanguage();
+            editor.setValue(data.content || "");
+            saveMemoBtn.textContent = "수정 완료";
+            cancelEditBtn.classList.remove("hidden");
+            window.scrollTo({ top: 0, behavior: "smooth" });
+            setTimeout(() => editor.refresh(), 50);
+          });
+
+          const delBtn = document.createElement("button");
+          delBtn.className = "btn-danger";
+          delBtn.type = "button";
+          delBtn.textContent = "삭제";
+          delBtn.addEventListener("click", async () => {
+            try {
+              await deleteDoc(doc(db, "users", uid, "memos", docSnap.id));
+              if (editingMemoId === docSnap.id) {
+                resetMemoForm();
+              }
+              await loadMemos(uid);
+            } catch (err) {
+              setMemoMessage("삭제 실패: " + err.message);
+            }
+          });
+
+          actionsEl.appendChild(editBtn);
+          actionsEl.appendChild(delBtn);
+          footerEl.appendChild(dateEl);
+          footerEl.appendChild(actionsEl);
+
+          item.appendChild(headerEl);
+          item.appendChild(highlightBox);
+          item.appendChild(footerEl);
+          memoListEl.appendChild(item);
+
+          const vEditor = CodeMirror(highlightBox, {
+            value: data.content || "",
+            mode: LANGUAGE_MODE_MAP[memoLang],
+            theme: currentGlobalTheme,
+            readOnly: true,
+            lineNumbers: true,
+            lineWrapping: true
+          });
+          vEditor.setSize("100%", 240);
+          viewerEditors.push(vEditor);
+        });
+        refreshAllMemoEditors();
+      } catch (err) {
+        memoListEl.innerHTML = `<p class="empty" style="color:#dc2626;">불러오기 오류: ${err.message}</p>`;
       }
-    };
+    }
 
-    window.undoCanvas = function () {
-      if (undoStack.length) ctx.putImageData(undoStack.pop(), 0, 0);
-    };
-
-    window.clearCanvas = function () {
-      saveUndo();
-      resetCanvasBg();
-    };
-
-    window.insertDrawingToEditor = function () {
-      const dataUrl = canvas.toDataURL("image/png");
-      addBlock("image", dataUrl);
-      closeModal("drawingModal");
-      showToast("그림이 본문에 삽입되었습니다.");
-    };
-
-    /* =========================================================
-       인증 / 설정 모달 핸들러
-       ========================================================= */
-    window.openAuthModal = () => document.getElementById("authModal").classList.remove("hidden");
-    window.openSettingsModal = () => document.getElementById("settingsModal").classList.remove("hidden");
-    window.closeModal = (id) => document.getElementById(id).classList.add("hidden");
-    window.closeAllModals = () => {
-      ["viewModal", "editorModal", "drawingModal", "authModal", "settingsModal"].forEach(closeModal);
-    };
-
-    window.loginWithGoogle = async function () {
-      if (!state.useFirebase) return showToast("먼저 설정에서 Firebase Config를 입력하세요.");
-      try {
-        await signInWithPopup(fbAuth, new GoogleAuthProvider());
-        closeModal("authModal");
-        showToast("로그인되었습니다.");
-      } catch (e) {
-        showToast("Google 로그인 실패");
-      }
-    };
-
-    window.loginWithEmail = async function () {
-      if (!state.useFirebase) return showToast("먼저 설정에서 Firebase Config를 입력하세요.");
-      const email = document.getElementById("loginEmail").value.trim();
-      const pw = document.getElementById("loginPassword").value;
-      try {
-        await signInWithEmailAndPassword(fbAuth, email, pw);
-        closeModal("authModal");
-        showToast("로그인되었습니다.");
-      } catch (e) {
-        showToast("이메일 또는 비밀번호를 확인하세요.");
-      }
-    };
-
-    window.loginDemoAdmin = function () {
-      sessionStorage.setItem("stem_demo_admin", "1");
-      state.isAdmin = true;
-      state.user = { email: "demo-admin@local" };
-      updateAuthUI();
-      closeModal("authModal");
-      showToast("데모 관리자 모드가 활성화되었습니다.");
-    };
-
-    window.logoutUser = async function () {
-      if (state.useFirebase && fbAuth) {
-        await signOut(fbAuth);
+    onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        authSection.classList.add("hidden");
+        memoSection.classList.remove("hidden");
+        currentUserIdEl.textContent = user.email || FIXED_EMAIL;
+        setMemoMessage("");
+        setTimeout(() => editor.refresh(), 50);
+        await loadMemos(user.uid);
       } else {
-        sessionStorage.removeItem("stem_demo_admin");
-        state.isAdmin = false;
-        state.user = null;
-        updateAuthUI();
+        memoSection.classList.add("hidden");
+        authSection.classList.remove("hidden");
+        passwordInput.value = "";
       }
-      showToast("로그아웃되었습니다.");
-    };
-
-    window.saveFirebaseConfig = function () {
-      const email = document.getElementById("cfgAdminEmail").value.trim();
-      const jsonStr = document.getElementById("cfgFirebaseJson").value.trim();
-      if (email) localStorage.setItem("stem_admin_email", email);
-      if (jsonStr) {
-        try {
-          JSON.parse(jsonStr);
-          localStorage.setItem("stem_firebase_config", jsonStr);
-        } catch {
-          return showToast("Firebase Config JSON 형식이 올바르지 않습니다.");
-        }
-      }
-      location.reload();
-    };
-
-    window.resetFirebaseConfig = function () {
-      localStorage.removeItem("stem_firebase_config");
-      localStorage.removeItem("stem_admin_email");
-      location.reload();
-    };
-
-    /* =========================================================
-       유틸리티
-       ========================================================= */
-    function escapeHtml(str) {
-      return String(str || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
-
-    function stripTags(html) {
-      const tmp = document.createElement("div");
-      tmp.innerHTML = html || "";
-      return tmp.textContent || tmp.innerText || "";
-    }
-
-    function showToast(msg) {
-      const t = document.getElementById("toast");
-      t.textContent = msg;
-      t.classList.remove("hidden");
-      clearTimeout(window.__toastTimer);
-      window.__toastTimer = setTimeout(() => t.classList.add("hidden"), 2600);
-    }
-
-    window.addEventListener("DOMContentLoaded", init);
+    });
   </script>
 </body>
 </html>
