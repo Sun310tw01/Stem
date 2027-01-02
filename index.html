@@ -168,7 +168,10 @@
         padding: 0 !important;
       }
       header, #controls-bar, #count-text, #toast, .no-print,
-      #login-modal, #editor-modal, #draw-modal {
+      #login-modal, #editor-modal, #draw-modal, #print-modal {
+        display: none !important;
+      }
+      .print-excluded {
         display: none !important;
       }
       .card {
@@ -213,7 +216,7 @@
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
-        <button id="print-btn" class="btn-outline rounded-xl px-3 py-2 text-sm flex items-center gap-1.5 hover:opacity-90" title="현재 보이는 문제를 인쇄하거나 PDF로 저장합니다">
+        <button id="print-btn" class="btn-outline rounded-xl px-3 py-2 text-sm flex items-center gap-1.5 hover:opacity-90" title="원하는 문제를 선택해 인쇄하거나 PDF로 저장합니다">
           <i data-lucide="printer" class="w-4 h-4"></i>
           <span>문제지 인쇄/PDF</span>
         </button>
@@ -252,7 +255,7 @@
 
     <div class="text-xs flex items-center justify-between" style="color: var(--text-muted);" id="count-text">
       <span id="count-label">총 0개의 문제</span>
-      <span class="hidden sm:inline">※ 인쇄/PDF 시 해설 포함 여부는 아래 선택창에서 고를 수 있습니다.</span>
+      <span class="hidden sm:inline">※ '문제지 인쇄/PDF'에서 뽑을 문제만 선택할 수 있습니다.</span>
     </div>
 
     <!-- 문제 목록 -->
@@ -282,17 +285,27 @@
     </div>
   </div>
 
-  <!-- 문제지 인쇄 옵션 모달 -->
-  <div id="print-modal" class="hidden fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4 no-print">
-    <div class="card rounded-2xl p-6 w-full max-w-sm space-y-4">
+  <!-- 문제지 인쇄 선택 모달 (원하는 문제만 골라 뽑기) -->
+  <div id="print-modal" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4 no-print">
+    <div class="card rounded-2xl p-6 w-full max-w-lg max-h-[85vh] flex flex-col space-y-4">
       <div class="flex items-center justify-between">
-        <h2 class="text-lg font-bold">문제지 인쇄 / PDF 저장</h2>
+        <h2 class="text-lg font-bold">문제지 인쇄 / PDF — 문제 선택</h2>
         <button id="close-print-btn" class="text-sm opacity-70 hover:opacity-100">✕</button>
       </div>
-      <p class="text-xs" style="color: var(--text-muted);">현재 화면에 필터링된 문제들을 A4 문제지 형태로 인쇄하거나 PDF로 저장합니다.</p>
-      <div class="space-y-2">
-        <button id="print-questions-only" class="btn-primary w-full rounded-xl py-2.5 text-sm">문제만 인쇄 (해설 제외)</button>
-        <button id="print-with-solutions" class="btn-outline w-full rounded-xl py-2.5 text-sm font-semibold">문제 + 해설 모두 인쇄</button>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <span style="color: var(--text-muted);" id="print-selected-count">선택된 문제: 0개</span>
+        <div class="flex gap-1.5">
+          <button type="button" id="print-select-all" class="btn-outline rounded-lg px-2.5 py-1">전체 선택</button>
+          <button type="button" id="print-select-none" class="btn-outline rounded-lg px-2.5 py-1">전체 해제</button>
+        </div>
+      </div>
+
+      <div id="print-problem-checklist" class="overflow-y-auto space-y-2 pr-1 flex-1"></div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t" style="border-color: var(--border);">
+        <button id="print-questions-only" class="btn-primary rounded-xl py-2.5 text-sm">선택 문제만 인쇄 (해설 제외)</button>
+        <button id="print-with-solutions" class="btn-outline rounded-xl py-2.5 text-sm font-semibold">선택 문제 + 해설 인쇄</button>
       </div>
     </div>
   </div>
@@ -383,6 +396,7 @@
           <span>굵기</span>
           <input id="draw-width" type="range" min="1" max="8" value="2.5" class="w-16" />
         </label>
+        <button type="button" id="draw-delete-selected-btn" class="btn-outline rounded-lg px-2.5 py-1.5 text-red-400 border-red-400/50 disabled:opacity-40" disabled>선택 도형 삭제</button>
         <button type="button" id="draw-undo-btn" class="btn-outline rounded-lg px-2.5 py-1.5">되돌리기</button>
         <button type="button" id="draw-clear-btn" class="btn-outline rounded-lg px-2.5 py-1.5">전체 지우기</button>
       </div>
@@ -403,7 +417,7 @@
           <input id="fn-ymin" type="number" step="any" value="-4" class="input-box w-16 rounded px-1.5 py-0.5 text-xs" />
           <span>~</span>
           <input id="fn-ymax" type="number" step="any" value="6" class="input-box w-16 rounded px-1.5 py-0.5 text-xs" />
-          <span class="ml-auto hidden sm:inline">팁: math.js 적용으로 -x^2, 2sin(x), 2pi, 0 범위 모두 정상 작동합니다.</span>
+          <span class="ml-auto hidden sm:inline">팁: 도형 클릭 후 '선택 도형 삭제' 또는 Delete 키로 지울 수 있습니다.</span>
         </div>
       </div>
 
@@ -461,15 +475,16 @@
     let currentUser = null;
     let isAdmin = false;
     let allProblems = [];
+    let currentFilteredProblems = [];
     let currentCategory = "all";
     let editingId = null;
     let editorBlocks = [];
-    let editorSolutionImages = []; // 벡터 JSON 문자열/배열 또는 기존 base64
+    let editorSolutionImages = [];
     let drawTarget = "problem";
-    let drawEditIndex = -1; // -1이면 새로 추가, >=0이면 기존 그림 다시 편집
+    let drawEditIndex = -1;
 
-    // 펼쳐진 해설 ID 상태 기억 (검색/데이터 변경 시에도 닫히지 않음)
     const openSolutions = new Set();
+    const selectedPrintIds = new Set();
 
     const toastEl = document.getElementById("toast");
     function showToast(msg) {
@@ -501,20 +516,85 @@
       applyTheme(themeOrder[(themeOrder.indexOf(cur) + 1) % themeOrder.length]);
     });
 
-    // 인쇄 / PDF 모달
+    // 문제지 인쇄 / PDF 모달 (원하는 문제만 체크박스로 선택)
     const printModal = document.getElementById("print-modal");
-    document.getElementById("print-btn").addEventListener("click", () => printModal.classList.remove("hidden"));
+    const printChecklistEl = document.getElementById("print-problem-checklist");
+    const printSelectedCountEl = document.getElementById("print-selected-count");
+
+    function updatePrintCountText() {
+      printSelectedCountEl.textContent = `선택된 문제: ${selectedPrintIds.size}개`;
+    }
+
+    function renderPrintChecklist() {
+      if (currentFilteredProblems.length === 0) {
+        printChecklistEl.innerHTML = `<div class="text-xs text-center py-6" style="color: var(--text-muted);">현재 목록에 선택할 수 있는 문제가 없습니다.</div>`;
+        updatePrintCountText();
+        return;
+      }
+      printChecklistEl.innerHTML = currentFilteredProblems.map((p) => {
+        const checked = selectedPrintIds.has(p.id) ? "checked" : "";
+        return `
+          <label class="flex items-center gap-2.5 p-2.5 rounded-xl input-box cursor-pointer text-sm">
+            <input type="checkbox" class="print-prob-check w-4 h-4 accent-pink-500" data-pid="${p.id}" ${checked} />
+            <span class="text-xs font-bold px-2 py-0.5 rounded btn-primary shrink-0">${catLabel(p.category)}</span>
+            <span class="wrap-text flex-1 font-medium">${escapeHtml(p.title)}</span>
+          </label>
+        `;
+      }).join("");
+
+      printChecklistEl.querySelectorAll(".print-prob-check").forEach((chk) => {
+        chk.addEventListener("change", () => {
+          const pid = chk.dataset.pid;
+          if (chk.checked) selectedPrintIds.add(pid);
+          else selectedPrintIds.delete(pid);
+          updatePrintCountText();
+        });
+      });
+      updatePrintCountText();
+    }
+
+    document.getElementById("print-btn").addEventListener("click", () => {
+      // 아직 선택된 문제가 없다면 현재 표시된 문제들을 기본 선택
+      if (selectedPrintIds.size === 0 && currentFilteredProblems.length > 0) {
+        currentFilteredProblems.forEach((p) => selectedPrintIds.add(p.id));
+      }
+      renderPrintChecklist();
+      printModal.classList.remove("hidden");
+    });
+
     document.getElementById("close-print-btn").addEventListener("click", () => printModal.classList.add("hidden"));
 
+    document.getElementById("print-select-all").addEventListener("click", () => {
+      currentFilteredProblems.forEach((p) => selectedPrintIds.add(p.id));
+      renderPrintChecklist();
+    });
+
+    document.getElementById("print-select-none").addEventListener("click", () => {
+      selectedPrintIds.clear();
+      renderPrintChecklist();
+    });
+
     function triggerPrint(includeSolutions) {
+      if (selectedPrintIds.size === 0) {
+        return showToast("인쇄할 문제를 1개 이상 선택하세요.");
+      }
       printModal.classList.add("hidden");
+
+      const cards = document.querySelectorAll("[data-problem-card]");
+      cards.forEach((card) => {
+        const pid = card.dataset.problemCard;
+        card.classList.toggle("print-excluded", !selectedPrintIds.has(pid));
+      });
+
       const solEls = document.querySelectorAll("[data-sol-box]");
       solEls.forEach((el) => {
         el.classList.remove("print-sol-hide", "print-sol-show");
         el.classList.add(includeSolutions ? "print-sol-show" : "print-sol-hide");
       });
+
       setTimeout(() => {
         window.print();
+        cards.forEach((card) => card.classList.remove("print-excluded"));
         solEls.forEach((el) => el.classList.remove("print-sol-hide", "print-sol-show"));
       }, 100);
     }
@@ -624,7 +704,6 @@
       return cat === "math" ? "수학" : cat === "science" ? "과학" : "코딩";
     }
 
-    // 벡터 도형 데이터(JSON)를 캔버스에 그리는 공용 렌더러
     function drawShapeToCtx(targetCtx, s, isSelected = false) {
       targetCtx.save();
       targetCtx.strokeStyle = s.color || "#e11d48";
@@ -671,7 +750,6 @@
         const toPx = (x) => s.x + ((x - xmin) / spanX) * s.w;
         const toPy = (y) => s.y + s.h - ((y - ymin) / spanY) * s.h;
 
-        // 보기 좋은 눈금 간격 계산
         const niceStep = (span) => {
           const raw = span / 8;
           const pow = Math.pow(10, Math.floor(Math.log10(raw)));
@@ -685,7 +763,6 @@
         const stepX = niceStep(spanX);
         const stepY = niceStep(spanY);
 
-        // 그리드 선
         targetCtx.strokeStyle = "#cbd5e1";
         targetCtx.lineWidth = 1;
         const startXTick = Math.ceil(xmin / stepX) * stepX;
@@ -699,7 +776,6 @@
           targetCtx.beginPath(); targetCtx.moveTo(s.x, py); targetCtx.lineTo(s.x + s.w, py); targetCtx.stroke();
         }
 
-        // 실제 x=0, y=0 축 위치 계산 (범위 밖이면 가장자리에 고정)
         const axisY = (ymin <= 0 && ymax >= 0) ? toPy(0) : (ymax < 0 ? s.y : s.y + s.h);
         const axisX = (xmin <= 0 && xmax >= 0) ? toPx(0) : (xmax < 0 ? s.x + s.w : s.x);
 
@@ -710,7 +786,6 @@
         targetCtx.moveTo(axisX, s.y); targetCtx.lineTo(axisX, s.y + s.h);
         targetCtx.stroke();
 
-        // 눈금 숫자 표시
         targetCtx.fillStyle = "#334155";
         targetCtx.font = "11px sans-serif";
         targetCtx.textAlign = "center";
@@ -775,14 +850,12 @@
         const dataUrl = renderShapesToDataUrl(shapesData);
         return `<div class="my-2 bg-white rounded-xl p-2 inline-block max-w-full border border-slate-200"><img src="${dataUrl}" alt="${escapeHtml(alt)}" class="max-w-full h-auto rounded-lg" /></div>`;
       }
-      // 기존 base64 이미지 하위 호환
       if (typeof item === "string" && item.startsWith("data:image")) {
         return `<div class="my-2 bg-white rounded-xl p-2 inline-block max-w-full border border-slate-200"><img src="${item}" alt="${escapeHtml(alt)}" class="max-w-full h-auto rounded-lg" /></div>`;
       }
       return "";
     }
 
-    // LaTeX 문법을 사람이 읽기 쉬운 일반 텍스트로 변환
     function latexToPlainText(input = "") {
       let s = String(input);
       s = s.replace(/<br\s*\/?>/gi, "\n");
@@ -865,36 +938,30 @@
       const listEl = document.getElementById("problem-list");
       const keyword = document.getElementById("search-input").value.trim().toLowerCase();
 
-      const filtered = allProblems.filter((p) => {
+      currentFilteredProblems = allProblems.filter((p) => {
         if (currentCategory !== "all" && p.category !== currentCategory) return false;
         if (!keyword) return true;
-        // 버그 수정: 이미지/벡터(base64 포함) 블록은 검색 대상에서 제외
         const searchableBlocks = (p.blocks || [])
           .filter((b) => b.type !== "image" && b.type !== "drawing")
           .map((b) => b.content || "")
           .join(" ");
-        const hay = [
-          p.title,
-          (p.tags || []).join(" "),
-          searchableBlocks
-        ].join(" ").toLowerCase();
+        const hay = [p.title, (p.tags || []).join(" "), searchableBlocks].join(" ").toLowerCase();
         return hay.includes(keyword);
       });
 
-      document.getElementById("count-label").textContent = `총 ${filtered.length}개의 문제`;
+      document.getElementById("count-label").textContent = `총 ${currentFilteredProblems.length}개의 문제`;
 
-      if (filtered.length === 0) {
+      if (currentFilteredProblems.length === 0) {
         listEl.innerHTML = `<div class="card rounded-2xl p-10 text-center text-sm" style="color: var(--text-muted);">표시할 문제가 없습니다.</div>`;
         return;
       }
 
-      listEl.innerHTML = filtered.map((p) => {
+      listEl.innerHTML = currentFilteredProblems.map((p) => {
         const blocksHtml = (p.blocks || []).map((b) => {
           if (b.type === "text") {
             return `<div class="wrap-text text-sm leading-relaxed">${sanitizeRichHtml(b.content || "")}</div>`;
           }
           if (b.type === "latex") {
-            // 버그 수정: $a<b$ 등이 HTML 태그로 오인되지 않도록 이스케이프
             return `<div class="my-2 p-3 rounded-xl input-box text-center text-base">$$${escapeHtml(b.content || "")}$$</div>`;
           }
           if (b.type === "code") {
@@ -930,7 +997,7 @@
           : "";
 
         return `
-          <article class="card rounded-2xl p-5 space-y-3">
+          <article class="card rounded-2xl p-5 space-y-3" data-problem-card="${p.id}">
             <div class="flex flex-wrap items-start justify-between gap-2">
               <div class="space-y-1">
                 <div class="flex flex-wrap items-center gap-2">
@@ -974,7 +1041,6 @@
       lucide.createIcons();
     }
 
-    // 버그 수정: 열린 해설 상태를 Set에 기억
     window.toggleSolution = (id) => {
       const el = document.getElementById(`sol-${id}`);
       if (!el) return;
@@ -1161,6 +1227,7 @@
       try {
         await deleteDoc(doc(db, "problems", id));
         openSolutions.delete(id);
+        selectedPrintIds.delete(id);
         showToast("삭제되었습니다.");
       } catch (e) {
         showToast("삭제 실패: 권한을 확인하세요.");
@@ -1171,6 +1238,7 @@
     const drawModal = document.getElementById("draw-modal");
     const canvas = document.getElementById("draw-canvas");
     const ctx = canvas.getContext("2d");
+    const deleteSelectedBtn = document.getElementById("draw-delete-selected-btn");
 
     let drawTool = "free";
     let shapes = [];
@@ -1178,6 +1246,32 @@
     let selectedIdx = -1;
     let mode = null;
     let startX = 0, startY = 0, lastX = 0, lastY = 0;
+
+    function syncDeleteButtonState() {
+      deleteSelectedBtn.disabled = !(selectedIdx >= 0 && selectedIdx < shapes.length);
+    }
+
+    function deleteSelectedShape() {
+      if (selectedIdx < 0 || selectedIdx >= shapes.length) return;
+      pushHistory();
+      shapes.splice(selectedIdx, 1);
+      selectedIdx = -1;
+      syncDeleteButtonState();
+      redrawAll();
+      showToast("선택한 도형을 삭제했습니다.");
+    }
+
+    deleteSelectedBtn.addEventListener("click", deleteSelectedShape);
+
+    window.addEventListener("keydown", (e) => {
+      if (drawModal.classList.contains("hidden")) return;
+      const tag = document.activeElement?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if ((e.key === "Delete" || e.key === "Backspace") && selectedIdx >= 0) {
+        e.preventDefault();
+        deleteSelectedShape();
+      }
+    });
 
     function pushHistory() {
       historyStack.push(JSON.stringify(shapes));
@@ -1210,6 +1304,7 @@
       ctx.fillStyle = "#ffffff";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       shapes.forEach((s, idx) => drawShapeToCtx(ctx, s, idx === selectedIdx));
+      syncDeleteButtonState();
     }
 
     window.openDrawingModal = (target = "problem", editIdx = -1) => {
@@ -1265,7 +1360,6 @@
       });
     });
 
-    // 버그 수정: Number.isFinite 검사 + math.js 수식 파서 + 실제 x=0, y=0 좌표축 & 눈금
     document.getElementById("plot-fn-btn").addEventListener("click", () => {
       const exprRaw = document.getElementById("fn-expr").value.trim().replace(/^y\s*=\s*/i, "");
       if (!exprRaw) return showToast("함수식을 입력하세요.");
@@ -1480,7 +1574,6 @@
     canvas.addEventListener("touchmove", onMove, { passive: false });
     canvas.addEventListener("touchend", onEnd);
 
-    // base64 대신 벡터 도형 데이터(JSON 문자열)로 저장 -> 용량 절약 & 재편집 가능
     document.getElementById("insert-draw-btn").addEventListener("click", () => {
       const serialized = JSON.stringify(shapes);
 
