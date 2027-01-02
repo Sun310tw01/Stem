@@ -17,11 +17,12 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css" id="hljs-theme" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
 
-  <!-- math.js (안전한 수식 파서: -x^2, 2sin(x), 2pi 등 지원) -->
+  <!-- math.js & DOMPurify -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/13.2.0/math.min.js"></script>
-
-  <!-- DOMPurify (XSS 방지 및 본문 HTML 안전 정제) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
+
+  <!-- Pyodide (브라우저에서 Python 코드 실행/채점) -->
+  <script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
 
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
@@ -140,6 +141,19 @@
       box-shadow: 0 0 12px rgba(34, 211, 238, 0.28);
     }
 
+    .gradable-badge {
+      background: rgba(16, 185, 129, 0.16);
+      color: #34d399;
+      border: 1px solid rgba(52, 211, 153, 0.55);
+      font-weight: 700;
+    }
+
+    html[data-theme="white"] .gradable-badge {
+      background: #dcfce7;
+      color: #15803d;
+      border: 1px solid #86efac;
+    }
+
     .wrap-text, .wrap-text p, .wrap-text div, .wrap-text li {
       white-space: pre-wrap;
       word-break: break-word;
@@ -159,7 +173,6 @@
       padding: 0.25rem 0;
     }
 
-    /* 인쇄 / PDF 문제지 전용 스타일 */
     @media print {
       body {
         background: #ffffff !important;
@@ -168,7 +181,7 @@
         padding: 0 !important;
       }
       header, #controls-bar, #count-text, #toast, .no-print,
-      #login-modal, #editor-modal, #draw-modal, #print-modal {
+      #login-modal, #editor-modal, #draw-modal, #print-modal, #detail-modal {
         display: none !important;
       }
       .print-excluded {
@@ -216,7 +229,7 @@
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
-        <button id="print-btn" class="btn-outline rounded-xl px-3 py-2 text-sm flex items-center gap-1.5 hover:opacity-90" title="원하는 문제를 선택해 인쇄하거나 PDF로 저장합니다">
+        <button id="print-btn" class="btn-outline rounded-xl px-3 py-2 text-sm flex items-center gap-1.5 hover:opacity-90">
           <i data-lucide="printer" class="w-4 h-4"></i>
           <span>문제지 인쇄/PDF</span>
         </button>
@@ -255,11 +268,19 @@
 
     <div class="text-xs flex items-center justify-between" style="color: var(--text-muted);" id="count-text">
       <span id="count-label">총 0개의 문제</span>
-      <span class="hidden sm:inline">※ '문제지 인쇄/PDF'에서 뽑을 문제만 선택할 수 있습니다.</span>
+      <span class="hidden sm:inline">※ 문제를 클릭하면 전체 내용과 해설/채점 창이 열립니다.</span>
     </div>
 
-    <!-- 문제 목록 -->
-    <main id="problem-list" class="space-y-4"></main>
+    <!-- 문제 목록 (요약 카드 형태) -->
+    <main id="problem-list" class="space-y-3"></main>
+
+    <!-- 인쇄 전용 영역 (선택한 문제 전체 출력용) -->
+    <div id="print-area" class="hidden space-y-4"></div>
+  </div>
+
+  <!-- 문제 상세 보기 & Python 채점 모달 -->
+  <div id="detail-modal" class="hidden fixed inset-0 bg-black/80 z-50 overflow-y-auto p-4">
+    <div id="detail-modal-content" class="card rounded-2xl p-6 max-w-3xl mx-auto my-6 space-y-4"></div>
   </div>
 
   <!-- 관리자 로그인 모달 -->
@@ -285,7 +306,7 @@
     </div>
   </div>
 
-  <!-- 문제지 인쇄 선택 모달 (원하는 문제만 골라 뽑기) -->
+  <!-- 문제지 인쇄 선택 모달 -->
   <div id="print-modal" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4 no-print">
     <div class="card rounded-2xl p-6 w-full max-w-lg max-h-[85vh] flex flex-col space-y-4">
       <div class="flex items-center justify-between">
@@ -319,7 +340,7 @@
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-        <select id="prob-category" class="input-box rounded-xl px-3 py-2 text-sm">
+        <select id="prob-category" onchange="syncCodingEditorVisibility()" class="input-box rounded-xl px-3 py-2 text-sm">
           <option value="math">수학</option>
           <option value="science">과학</option>
           <option value="coding">코딩</option>
@@ -341,10 +362,19 @@
         <div id="blocks-container" class="space-y-3 pt-2"></div>
       </div>
 
+      <!-- 코딩 문제 전용: 테스트케이스 등록 -->
+      <div id="coding-tc-section" class="hidden space-y-2 pt-3 border-t" style="border-color: var(--border);">
+        <div class="flex items-center justify-between">
+          <label class="text-sm font-semibold" style="color: #34d399;">Python 테스트케이스 (입력 ||| 기대출력)</label>
+          <span class="text-xs" style="color: var(--text-muted);">한 줄에 한 테스트케이스, 줄바꿈은 \n 으로 입력</span>
+        </div>
+        <textarea id="prob-testcases" rows="4" placeholder="예시:&#10;3 5 ||| 8&#10;10 -2 ||| 8&#10;2\n3 ||| 5" class="input-box w-full rounded-xl px-3 py-2 text-xs font-mono"></textarea>
+      </div>
+
       <!-- 정답/해설 + 해답 그림 -->
       <div class="space-y-2 pt-3 border-t" style="border-color: var(--border);">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <label class="text-sm font-semibold" id="solution-label">정답 및 해설 (버튼 클릭 시 표시)</label>
+          <label class="text-sm font-semibold" id="solution-label">정답 및 해설 (상세 창에서 보기)</label>
           <button type="button" onclick="openDrawingModal('solution', -1)" class="btn-outline rounded-xl px-3 py-1.5 text-xs">📈 해답에 그래프/그림 추가</button>
         </div>
         <textarea id="prob-solution" rows="4" placeholder="정답과 해설을 입력하세요. ($수식$ 사용 가능)" class="input-box w-full rounded-xl px-3 py-2 text-sm"></textarea>
@@ -381,7 +411,6 @@
         <button id="close-draw-btn" class="text-sm opacity-70 hover:opacity-100">✕</button>
       </div>
 
-      <!-- 도구 선택 -->
       <div class="flex flex-wrap items-center gap-1.5 text-xs">
         <button type="button" data-tool="select" class="draw-tool btn-outline rounded-lg px-2.5 py-1.5">✥ 도형 선택/크기조절</button>
         <button type="button" data-tool="free" class="draw-tool btn-primary rounded-lg px-2.5 py-1.5">자유 곡선</button>
@@ -401,7 +430,6 @@
         <button type="button" id="draw-clear-btn" class="btn-outline rounded-lg px-2.5 py-1.5">전체 지우기</button>
       </div>
 
-      <!-- Desmos 스타일 함수 입력 바 -->
       <div class="p-3 rounded-xl input-box space-y-2">
         <div class="flex flex-wrap items-center gap-2">
           <span class="text-xs font-bold" style="color: var(--accent-2);">함수식 (y = ...)</span>
@@ -417,7 +445,6 @@
           <input id="fn-ymin" type="number" step="any" value="-4" class="input-box w-16 rounded px-1.5 py-0.5 text-xs" />
           <span>~</span>
           <input id="fn-ymax" type="number" step="any" value="6" class="input-box w-16 rounded px-1.5 py-0.5 text-xs" />
-          <span class="ml-auto hidden sm:inline">팁: 도형 클릭 후 '선택 도형 삭제' 또는 Delete 키로 지울 수 있습니다.</span>
         </div>
       </div>
 
@@ -482,9 +509,25 @@
     let editorSolutionImages = [];
     let drawTarget = "problem";
     let drawEditIndex = -1;
+    let activeDetailProblemId = null;
 
     const openSolutions = new Set();
     const selectedPrintIds = new Set();
+
+    // Pyodide 인스턴스 캐싱
+    let pyodideInstance = null;
+    let pyodideLoadingPromise = null;
+
+    async function getPyodide() {
+      if (pyodideInstance) return pyodideInstance;
+      if (!pyodideLoadingPromise && window.loadPyodide) {
+        pyodideLoadingPromise = window.loadPyodide({
+          indexURL: "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/"
+        });
+      }
+      pyodideInstance = await pyodideLoadingPromise;
+      return pyodideInstance;
+    }
 
     const toastEl = document.getElementById("toast");
     function showToast(msg) {
@@ -516,7 +559,64 @@
       applyTheme(themeOrder[(themeOrder.indexOf(cur) + 1) % themeOrder.length]);
     });
 
-    // 문제지 인쇄 / PDF 모달 (원하는 문제만 체크박스로 선택)
+    function escapeHtml(str = "") {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function catLabel(cat) {
+      return cat === "math" ? "수학" : cat === "science" ? "과학" : "코딩";
+    }
+
+    function hasTestcases(p) {
+      return p.category === "coding" && Array.isArray(p.testcases) && p.testcases.length > 0;
+    }
+
+    function parseTestcasesText(raw = "") {
+      const unescapeLine = (s) => s.replace(/\\n/g, "\n").replace(/\\r/g, "\r").replace(/\\t/g, "\t");
+      return String(raw)
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .map((line) => {
+          const idx = line.indexOf("|||");
+          if (idx === -1) return null;
+          return {
+            input: unescapeLine(line.slice(0, idx).trim()),
+            expected: unescapeLine(line.slice(idx + 3).trim())
+          };
+        })
+        .filter(Boolean);
+    }
+
+    function formatTestcasesToText(list = []) {
+      const escapeLine = (s) => String(s).replace(/\r?\n/g, "\\n");
+      return (list || []).map((tc) => `${escapeLine(tc.input || "")} ||| ${escapeLine(tc.expected || "")}`).join("\n");
+    }
+
+    // 요약 카드용 앞쪽 미리보기 텍스트 추출
+    function getProblemPreviewText(p) {
+      const parts = [];
+      for (const b of (p.blocks || [])) {
+        if (b.type === "text" || b.type === "latex") {
+          const plain = latexToPlainText(b.content || "");
+          if (plain) parts.push(plain);
+        } else if (b.type === "code" && b.content) {
+          parts.push(b.content.trim().split("\n")[0]);
+        } else if (b.type === "drawing" || b.type === "image") {
+          parts.push("[그래프/그림]");
+        }
+        if (parts.join(" ").length >= 140) break;
+      }
+      const combined = parts.join(" · ").replace(/\s+/g, " ").trim();
+      if (!combined) return "상세 내용을 보려면 클릭하세요.";
+      return combined.length > 130 ? combined.slice(0, 130) + "..." : combined;
+    }
+
+    // 문제지 인쇄 / PDF (선택한 문제 전체 내용을 print-area에 구성)
     const printModal = document.getElementById("print-modal");
     const printChecklistEl = document.getElementById("print-problem-checklist");
     const printSelectedCountEl = document.getElementById("print-selected-count");
@@ -554,7 +654,6 @@
     }
 
     document.getElementById("print-btn").addEventListener("click", () => {
-      // 아직 선택된 문제가 없다면 현재 표시된 문제들을 기본 선택
       if (selectedPrintIds.size === 0 && currentFilteredProblems.length > 0) {
         currentFilteredProblems.forEach((p) => selectedPrintIds.add(p.id));
       }
@@ -574,29 +673,95 @@
       renderPrintChecklist();
     });
 
+    function buildFullProblemBodyHtml(p, includeSolution, forceShowSolution) {
+      const blocksHtml = (p.blocks || []).map((b) => {
+        if (b.type === "text") {
+          return `<div class="wrap-text text-sm leading-relaxed">${sanitizeRichHtml(b.content || "")}</div>`;
+        }
+        if (b.type === "latex") {
+          return `<div class="my-2 p-3 rounded-xl input-box text-center text-base">$$${escapeHtml(b.content || "")}$$</div>`;
+        }
+        if (b.type === "code") {
+          return `<pre class="rounded-xl overflow-hidden text-xs my-2"><code class="language-${escapeHtml(b.lang || "python")}">${escapeHtml(b.content || "")}</code></pre>`;
+        }
+        if (b.type === "drawing" || b.type === "image") {
+          return getVisualHtml(b.shapes || b.content, "문제 그림");
+        }
+        return "";
+      }).join("");
+
+      const solImagesHtml = (p.solutionImages || []).map((item) => getVisualHtml(item, "해답 그림")).join("");
+      const sampleCodeHtml = p.sampleCode
+        ? `<div class="mt-3">
+            <div class="text-xs font-semibold mb-1" style="color: var(--accent-2);">예제 소스</div>
+            <pre class="rounded-xl overflow-hidden text-xs"><code class="language-${escapeHtml(p.sampleLang || "python")}">${escapeHtml(p.sampleCode)}</code></pre>
+          </div>`
+        : "";
+
+      const solHiddenClass = forceShowSolution ? "" : "hidden";
+      const solPrintClass = includeSolution ? "print-sol-show" : "print-sol-hide";
+
+      return `
+        <div class="space-y-2">${blocksHtml}</div>
+        <div class="pt-3 border-t" style="border-color: var(--border);">
+          <button type="button" onclick="toggleDetailSolution('${p.id}')" class="btn-outline rounded-xl px-3.5 py-1.5 text-xs font-semibold no-print">
+            ${p.category === "coding" ? "예제 소스 / 해설 보기" : "정답 및 해설 보기"}
+          </button>
+          <div id="detail-sol-${p.id}" data-sol-box class="${solHiddenClass} ${solPrintClass} mt-3 p-4 rounded-xl input-box space-y-2">
+            ${p.solution ? `<div class="wrap-text text-sm leading-relaxed">${sanitizeRichHtml(escapeHtml(p.solution))}</div>` : ""}
+            ${solImagesHtml ? `<div class="flex flex-wrap gap-2">${solImagesHtml}</div>` : ""}
+            ${sampleCodeHtml}
+          </div>
+        </div>
+      `;
+    }
+
     function triggerPrint(includeSolutions) {
       if (selectedPrintIds.size === 0) {
         return showToast("인쇄할 문제를 1개 이상 선택하세요.");
       }
+      const chosen = allProblems.filter((p) => selectedPrintIds.has(p.id));
+      if (chosen.length === 0) return showToast("선택된 문제를 찾을 수 없습니다.");
+
       printModal.classList.add("hidden");
+      const printArea = document.getElementById("print-area");
+      printArea.innerHTML = chosen.map((p, idx) => {
+        const tagsHtml = (p.tags || []).map((t) =>
+          `<span class="text-xs px-2 py-0.5 rounded-full btn-outline">#${escapeHtml(t)}</span>`
+        ).join(" ");
+        return `
+          <article class="card rounded-2xl p-5 space-y-3">
+            <div class="space-y-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-xs font-bold px-2.5 py-0.5 rounded-full btn-primary">${idx + 1}. ${catLabel(p.category)}</span>
+                ${tagsHtml}
+              </div>
+              <h3 class="text-lg font-bold wrap-text">${escapeHtml(p.title)}</h3>
+            </div>
+            ${buildFullProblemBodyHtml(p, includeSolutions, includeSolutions)}
+          </article>
+        `;
+      }).join("");
 
-      const cards = document.querySelectorAll("[data-problem-card]");
-      cards.forEach((card) => {
-        const pid = card.dataset.problemCard;
-        card.classList.toggle("print-excluded", !selectedPrintIds.has(pid));
-      });
-
-      const solEls = document.querySelectorAll("[data-sol-box]");
-      solEls.forEach((el) => {
-        el.classList.remove("print-sol-hide", "print-sol-show");
-        el.classList.add(includeSolutions ? "print-sol-show" : "print-sol-hide");
-      });
+      printArea.classList.remove("hidden");
+      if (window.renderMathInElement) {
+        renderMathInElement(printArea, {
+          delimiters: [
+            { left: "$$", right: "$$", display: true },
+            { left: "$", right: "$", display: false }
+          ],
+          throwOnError: false
+        });
+      }
+      if (window.hljs) {
+        printArea.querySelectorAll("pre code").forEach((el) => hljs.highlightElement(el));
+      }
 
       setTimeout(() => {
         window.print();
-        cards.forEach((card) => card.classList.remove("print-excluded"));
-        solEls.forEach((el) => el.classList.remove("print-sol-hide", "print-sol-show"));
-      }, 100);
+        printArea.classList.add("hidden");
+        printArea.innerHTML = "";
+      }, 120);
     }
 
     document.getElementById("print-questions-only").addEventListener("click", () => triggerPrint(false));
@@ -624,6 +789,7 @@
 
       newProblemBtn.classList.toggle("hidden", !isAdmin);
       renderProblems();
+      if (activeDetailProblemId) openDetailModal(activeDetailProblemId);
     });
 
     authBtn.addEventListener("click", async () => {
@@ -670,6 +836,11 @@
       (snapshot) => {
         allProblems = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
         renderProblems();
+        if (activeDetailProblemId) {
+          const exists = allProblems.some((x) => x.id === activeDetailProblemId);
+          if (exists) openDetailModal(activeDetailProblemId);
+          else closeDetailModal();
+        }
       },
       (err) => {
         console.error(err);
@@ -692,18 +863,7 @@
 
     document.getElementById("search-input").addEventListener("input", renderProblems);
 
-    function escapeHtml(str = "") {
-      return String(str)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
-
-    function catLabel(cat) {
-      return cat === "math" ? "수학" : cat === "science" ? "과학" : "코딩";
-    }
-
+    // 도형 렌더러
     function drawShapeToCtx(targetCtx, s, isSelected = false) {
       targetCtx.save();
       targetCtx.strokeStyle = s.color || "#e11d48";
@@ -934,6 +1094,7 @@
       return escapeHtml(raw);
     }
 
+    // 목록은 제목, 태그, 앞쪽 미리보기만 표시
     function renderProblems() {
       const listEl = document.getElementById("problem-list");
       const keyword = document.getElementById("search-input").value.trim().toLowerCase();
@@ -957,92 +1118,47 @@
       }
 
       listEl.innerHTML = currentFilteredProblems.map((p) => {
-        const blocksHtml = (p.blocks || []).map((b) => {
-          if (b.type === "text") {
-            return `<div class="wrap-text text-sm leading-relaxed">${sanitizeRichHtml(b.content || "")}</div>`;
-          }
-          if (b.type === "latex") {
-            return `<div class="my-2 p-3 rounded-xl input-box text-center text-base">$$${escapeHtml(b.content || "")}$$</div>`;
-          }
-          if (b.type === "code") {
-            return `<pre class="rounded-xl overflow-hidden text-xs my-2"><code class="language-${escapeHtml(b.lang || "python")}">${escapeHtml(b.content || "")}</code></pre>`;
-          }
-          if (b.type === "drawing" || b.type === "image") {
-            return getVisualHtml(b.shapes || b.content, "문제 그림");
-          }
-          return "";
-        }).join("");
-
-        const solImagesHtml = (p.solutionImages || []).map((item) => getVisualHtml(item, "해답 그림")).join("");
-
         const tagsHtml = (p.tags || []).map((t) =>
           `<span class="text-xs px-2 py-0.5 rounded-full btn-outline">#${escapeHtml(t)}</span>`
         ).join(" ");
 
-        const btnText = p.category === "coding" ? "예제 소스 / 해설 보기" : "정답 및 해설 보기";
-        const isOpen = openSolutions.has(p.id);
-
-        const adminButtons = isAdmin
-          ? `<div class="flex gap-1.5 no-print">
-              <button onclick="editProblem('${p.id}')" class="btn-outline rounded-lg px-2.5 py-1 text-xs">수정</button>
-              <button onclick="deleteProblem('${p.id}')" class="btn-outline rounded-lg px-2.5 py-1 text-xs text-red-400">삭제</button>
-            </div>`
+        const gradableBadge = hasTestcases(p)
+          ? `<span class="text-xs px-2.5 py-0.5 rounded-full gradable-badge">[채점 가능]</span>`
           : "";
 
-        const sampleCodeHtml = p.sampleCode
-          ? `<div class="mt-3">
-              <div class="text-xs font-semibold mb-1" style="color: var(--accent-2);">예제 소스</div>
-              <pre class="rounded-xl overflow-hidden text-xs"><code class="language-${escapeHtml(p.sampleLang || "python")}">${escapeHtml(p.sampleCode)}</code></pre>
-            </div>`
-          : "";
+        const preview = getProblemPreviewText(p);
 
         return `
-          <article class="card rounded-2xl p-5 space-y-3" data-problem-card="${p.id}">
-            <div class="flex flex-wrap items-start justify-between gap-2">
-              <div class="space-y-1">
-                <div class="flex flex-wrap items-center gap-2">
-                  <span class="text-xs font-bold px-2.5 py-0.5 rounded-full btn-primary">${catLabel(p.category)}</span>
-                  ${tagsHtml}
-                </div>
-                <h3 class="text-lg font-bold wrap-text">${escapeHtml(p.title)}</h3>
-              </div>
-              <div class="flex flex-wrap items-center gap-1.5 no-print">
-                <button onclick="copyProblemText('${p.id}')" class="btn-outline rounded-lg px-2.5 py-1 text-xs">문제 복사</button>
-                ${adminButtons}
-              </div>
+          <article onclick="openDetailModal('${p.id}')" class="card rounded-2xl p-4 space-y-2 cursor-pointer transition hover:opacity-95">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs font-bold px-2.5 py-0.5 rounded-full btn-primary">${catLabel(p.category)}</span>
+              ${gradableBadge}
+              ${tagsHtml}
             </div>
-
-            <div class="space-y-2">${blocksHtml}</div>
-
-            <div class="pt-2 border-t" style="border-color: var(--border);">
-              <button onclick="toggleSolution('${p.id}')" class="btn-outline rounded-xl px-3.5 py-1.5 text-xs font-semibold no-print">${btnText}</button>
-              <div id="sol-${p.id}" data-sol-box class="${isOpen ? "" : "hidden"} mt-3 p-4 rounded-xl input-box space-y-2">
-                ${p.solution ? `<div class="wrap-text text-sm leading-relaxed">${sanitizeRichHtml(escapeHtml(p.solution))}</div>` : ""}
-                ${solImagesHtml ? `<div class="flex flex-wrap gap-2">${solImagesHtml}</div>` : ""}
-                ${sampleCodeHtml}
-              </div>
-            </div>
+            <h3 class="text-base md:text-lg font-bold wrap-text">${escapeHtml(p.title)}</h3>
+            <p class="text-xs md:text-sm wrap-text" style="color: var(--text-muted);">${escapeHtml(preview)}</p>
           </article>
         `;
       }).join("");
 
-      if (window.renderMathInElement) {
-        renderMathInElement(listEl, {
-          delimiters: [
-            { left: "$$", right: "$$", display: true },
-            { left: "$", right: "$", display: false }
-          ],
-          throwOnError: false
-        });
-      }
-      if (window.hljs) {
-        listEl.querySelectorAll("pre code").forEach((el) => hljs.highlightElement(el));
-      }
       lucide.createIcons();
     }
 
-    window.toggleSolution = (id) => {
-      const el = document.getElementById(`sol-${id}`);
+    // 상세 보기 모달 열기
+    const detailModal = document.getElementById("detail-modal");
+    const detailContent = document.getElementById("detail-modal-content");
+
+    window.closeDetailModal = () => {
+      activeDetailProblemId = null;
+      detailModal.classList.add("hidden");
+    };
+
+    detailModal.addEventListener("click", (e) => {
+      if (e.target === detailModal) closeDetailModal();
+    });
+
+    window.toggleDetailSolution = (id) => {
+      const el = document.getElementById(`detail-sol-${id}`);
       if (!el) return;
       if (openSolutions.has(id)) {
         openSolutions.delete(id);
@@ -1053,10 +1169,152 @@
       }
     };
 
+    window.openDetailModal = (id) => {
+      const p = allProblems.find((x) => x.id === id);
+      if (!p) return;
+      activeDetailProblemId = id;
+
+      const tagsHtml = (p.tags || []).map((t) =>
+        `<span class="text-xs px-2 py-0.5 rounded-full btn-outline">#${escapeHtml(t)}</span>`
+      ).join(" ");
+
+      const gradableBadge = hasTestcases(p)
+        ? `<span class="text-xs px-2.5 py-0.5 rounded-full gradable-badge">[채점 가능]</span>`
+        : "";
+
+      const adminButtons = isAdmin
+        ? `<button onclick="closeDetailModal(); editProblem('${p.id}')" class="btn-outline rounded-lg px-2.5 py-1 text-xs">수정</button>
+           <button onclick="deleteProblem('${p.id}')" class="btn-outline rounded-lg px-2.5 py-1 text-xs text-red-400">삭제</button>`
+        : "";
+
+      const defaultCode = p.sampleCode || `import sys\ndata = sys.stdin.read().strip().split()\n# 여기에 풀이를 작성하세요\n`;
+      const judgeSectionHtml = hasTestcases(p)
+        ? `<div class="pt-4 border-t space-y-3" style="border-color: var(--border);">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="text-sm font-bold" style="color: #34d399;">Python 코드 제출 및 채점 (${p.testcases.length}개 테스트케이스)</div>
+              <button type="button" onclick="runPythonJudge('${p.id}')" id="judge-run-btn" class="btn-primary rounded-xl px-4 py-1.5 text-xs">채점하기</button>
+            </div>
+            <textarea id="python-submit-code" rows="8" class="input-box w-full rounded-xl p-3 text-xs font-mono">${escapeHtml(defaultCode)}</textarea>
+            <div id="judge-result-box" class="hidden p-3 rounded-xl input-box text-xs space-y-1.5 font-mono"></div>
+          </div>`
+        : "";
+
+      detailContent.innerHTML = `
+        <div class="flex items-start justify-between gap-3">
+          <div class="space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs font-bold px-2.5 py-0.5 rounded-full btn-primary">${catLabel(p.category)}</span>
+              ${gradableBadge}
+              ${tagsHtml}
+            </div>
+            <h2 class="text-xl font-bold wrap-text">${escapeHtml(p.title)}</h2>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" onclick="copyProblemText('${p.id}')" class="btn-outline rounded-lg px-2.5 py-1 text-xs">문제 복사</button>
+            ${adminButtons}
+            <button type="button" onclick="closeDetailModal()" class="btn-outline rounded-lg px-2.5 py-1 text-xs">✕ 닫기</button>
+          </div>
+        </div>
+
+        ${buildFullProblemBodyHtml(p, false, openSolutions.has(p.id))}
+        ${judgeSectionHtml}
+      `;
+
+      detailModal.classList.remove("hidden");
+
+      if (window.renderMathInElement) {
+        renderMathInElement(detailContent, {
+          delimiters: [
+            { left: "$$", right: "$$", display: true },
+            { left: "$", right: "$", display: false }
+          ],
+          throwOnError: false
+        });
+      }
+      if (window.hljs) {
+        detailContent.querySelectorAll("pre code").forEach((el) => hljs.highlightElement(el));
+      }
+    };
+
+    // Pyodide로 Python 코드 테스트케이스 채점
+    window.runPythonJudge = async (problemId) => {
+      const p = allProblems.find((x) => x.id === problemId);
+      if (!p || !hasTestcases(p)) return;
+
+      const code = document.getElementById("python-submit-code")?.value || "";
+      const resultBox = document.getElementById("judge-result-box");
+      const runBtn = document.getElementById("judge-run-btn");
+      if (!resultBox || !runBtn) return;
+
+      resultBox.classList.remove("hidden");
+      resultBox.innerHTML = `<div style="color: var(--accent-2);">Python 채점 환경 준비 중...</div>`;
+      runBtn.disabled = true;
+
+      try {
+        const pyodide = await getPyodide();
+        let passedCount = 0;
+        const rows = [];
+
+        for (let i = 0; i < p.testcases.length; i++) {
+          const tc = p.testcases[i];
+          const escapedInput = JSON.stringify(tc.input ?? "");
+          const escapedUserCode = JSON.stringify(code);
+
+          const runnerScript = `
+import sys, io, traceback
+
+_stdin_buf = io.StringIO(${escapedInput})
+_stdout_buf = io.StringIO()
+_orig_stdin = sys.stdin
+_orig_stdout = sys.stdout
+sys.stdin = _stdin_buf
+sys.stdout = _stdout_buf
+
+_err = None
+try:
+    _ns = {"__name__": "__main__"}
+    exec(${escapedUserCode}, _ns)
+except Exception:
+    _err = traceback.format_exc()
+finally:
+    sys.stdin = _orig_stdin
+    sys.stdout = _orig_stdout
+
+_out = _stdout_buf.getvalue()
+(_err, _out)
+`;
+          const [err, out] = await pyodide.runPythonAsync(runnerScript);
+          const actualNorm = String(out ?? "").replace(/\r\n/g, "\n").trim();
+          const expectedNorm = String(tc.expected ?? "").replace(/\r\n/g, "\n").trim();
+
+          if (err) {
+            rows.push(`<div class="text-red-400">TC #${i + 1}: 런타임 에러<br/>${escapeHtml(String(err).trim())}</div>`);
+          } else if (actualNorm === expectedNorm) {
+            passedCount++;
+            rows.push(`<div class="text-emerald-400">TC #${i + 1}: 통과 (AC)</div>`);
+          } else {
+            rows.push(`<div class="text-amber-300">TC #${i + 1}: 오답 (WA) — 출력: "${escapeHtml(actualNorm)}" / 기대: "${escapeHtml(expectedNorm)}"</div>`);
+          }
+        }
+
+        const summaryColor = passedCount === p.testcases.length ? "text-emerald-400" : "text-amber-300";
+        resultBox.innerHTML = `<div class="font-bold ${summaryColor}">채점 결과: ${passedCount} / ${p.testcases.length} 통과</div>` + rows.join("");
+      } catch (e) {
+        resultBox.innerHTML = `<div class="text-red-400">채점 실행 오류: ${escapeHtml(e.message || String(e))}</div>`;
+      } finally {
+        runBtn.disabled = false;
+      }
+    };
+
     // 에디터 모달
     const editorModal = document.getElementById("editor-modal");
     const blocksContainer = document.getElementById("blocks-container");
     const solImagesContainer = document.getElementById("solution-images-container");
+
+    window.syncCodingEditorVisibility = () => {
+      const cat = document.getElementById("prob-category").value;
+      document.getElementById("coding-tc-section").classList.toggle("hidden", cat !== "coding");
+    };
 
     newProblemBtn.addEventListener("click", () => {
       editingId = null;
@@ -1064,11 +1322,13 @@
       document.getElementById("prob-category").value = "math";
       document.getElementById("prob-title").value = "";
       document.getElementById("prob-tags").value = "";
+      document.getElementById("prob-testcases").value = "";
       document.getElementById("prob-solution").value = "";
       document.getElementById("prob-sample-lang").value = "";
       document.getElementById("prob-sample-code").value = "";
       editorBlocks = [{ type: "text", content: "" }];
       editorSolutionImages = [];
+      syncCodingEditorVisibility();
       renderEditorBlocks();
       renderSolutionImages();
       editorModal.classList.remove("hidden");
@@ -1174,11 +1434,17 @@
       const title = document.getElementById("prob-title").value.trim();
       if (!title) return showToast("문제 제목을 입력하세요.");
 
+      const category = document.getElementById("prob-category").value;
+      const testcases = category === "coding"
+        ? parseTestcasesText(document.getElementById("prob-testcases").value)
+        : [];
+
       const payload = {
-        category: document.getElementById("prob-category").value,
+        category,
         title,
         tags: document.getElementById("prob-tags").value.split(",").map((s) => s.trim()).filter(Boolean),
         blocks: editorBlocks,
+        testcases,
         solution: document.getElementById("prob-solution").value,
         solutionImages: editorSolutionImages,
         sampleLang: document.getElementById("prob-sample-lang").value,
@@ -1211,11 +1477,13 @@
       document.getElementById("prob-category").value = p.category || "math";
       document.getElementById("prob-title").value = p.title || "";
       document.getElementById("prob-tags").value = (p.tags || []).join(", ");
+      document.getElementById("prob-testcases").value = formatTestcasesToText(p.testcases || []);
       document.getElementById("prob-solution").value = p.solution || "";
       document.getElementById("prob-sample-lang").value = p.sampleLang || "";
       document.getElementById("prob-sample-code").value = p.sampleCode || "";
       editorBlocks = JSON.parse(JSON.stringify(p.blocks || []));
       editorSolutionImages = JSON.parse(JSON.stringify(p.solutionImages || []));
+      syncCodingEditorVisibility();
       renderEditorBlocks();
       renderSolutionImages();
       editorModal.classList.remove("hidden");
@@ -1228,6 +1496,7 @@
         await deleteDoc(doc(db, "problems", id));
         openSolutions.delete(id);
         selectedPrintIds.delete(id);
+        if (activeDetailProblemId === id) closeDetailModal();
         showToast("삭제되었습니다.");
       } catch (e) {
         showToast("삭제 실패: 권한을 확인하세요.");
