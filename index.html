@@ -22,15 +22,16 @@
 
   <style>
     :root {
-      --bg: #0f0721;
-      --bg-card: rgba(29, 14, 58, 0.85);
-      --text: #f3e8ff;
-      --text-muted: #c084fc;
-      --border: rgba(232, 121, 249, 0.35);
-      --accent: #e879f9;
+      --bg: #0b041a;
+      --bg-card: rgba(25, 11, 52, 0.86);
+      --text: #f5ebff;
+      --text-muted: #c48cff;
+      --border: rgba(244, 114, 182, 0.45);
+      --accent: #f472b6;
       --accent-2: #22d3ee;
-      --input-bg: rgba(15, 7, 33, 0.75);
-      --shadow: 0 0 24px rgba(232, 121, 249, 0.18);
+      --accent-3: #a855f7;
+      --input-bg: rgba(12, 5, 28, 0.8);
+      --shadow: 0 0 22px rgba(244, 114, 182, 0.22), 0 0 42px rgba(34, 211, 238, 0.12);
     }
 
     html[data-theme="white"] {
@@ -41,6 +42,7 @@
       --border: #e2e8f0;
       --accent: #2563eb;
       --accent-2: #0ea5e9;
+      --accent-3: #3b82f6;
       --input-bg: #f8fafc;
       --shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
     }
@@ -57,17 +59,26 @@
 
     html[data-theme="synthwave"] body {
       background-image:
-        linear-gradient(rgba(232, 121, 249, 0.06) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(34, 211, 238, 0.06) 1px, transparent 1px),
-        radial-gradient(circle at 50% 0%, rgba(168, 85, 247, 0.25), transparent 60%);
-      background-size: 36px 36px, 36px 36px, 100% 100%;
+        linear-gradient(rgba(244, 114, 182, 0.08) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(34, 211, 238, 0.08) 1px, transparent 1px),
+        radial-gradient(circle at 50% 0%, rgba(168, 85, 247, 0.32), transparent 60%),
+        radial-gradient(circle at 85% 20%, rgba(34, 211, 238, 0.16), transparent 45%);
+      background-size: 36px 36px, 36px 36px, 100% 100%, 100% 100%;
     }
 
     .card {
       background: var(--bg-card);
       border: 1px solid var(--border);
       box-shadow: var(--shadow);
-      backdrop-filter: blur(8px);
+      backdrop-filter: blur(10px);
+    }
+
+    html[data-theme="synthwave"] .card:hover {
+      box-shadow: 0 0 26px rgba(244, 114, 182, 0.34), 0 0 48px rgba(34, 211, 238, 0.18);
+    }
+
+    .neon-title {
+      text-shadow: 0 0 10px rgba(244, 114, 182, 0.55), 0 0 24px rgba(34, 211, 238, 0.3);
     }
 
     .input-box {
@@ -79,20 +90,31 @@
     .input-box:focus {
       outline: none;
       border-color: var(--accent-2);
+      box-shadow: 0 0 12px rgba(34, 211, 238, 0.35);
     }
 
     .btn-primary {
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      background: linear-gradient(135deg, var(--accent), var(--accent-3), var(--accent-2));
       color: #ffffff;
       font-weight: 600;
+      box-shadow: 0 0 14px rgba(244, 114, 182, 0.4), 0 0 22px rgba(34, 211, 238, 0.25);
+    }
+
+    .btn-primary:hover {
+      box-shadow: 0 0 20px rgba(244, 114, 182, 0.65), 0 0 30px rgba(34, 211, 238, 0.4);
     }
 
     .btn-outline {
       border: 1px solid var(--border);
       color: var(--text);
+      background: rgba(255, 255, 255, 0.02);
     }
 
-    /* 자동 줄바꿈 보장 */
+    html[data-theme="synthwave"] .btn-outline:hover {
+      border-color: var(--accent-2);
+      box-shadow: 0 0 12px rgba(34, 211, 238, 0.28);
+    }
+
     .wrap-text, .wrap-text p, .wrap-text div, .wrap-text li {
       white-space: pre-wrap;
       word-break: break-word;
@@ -120,23 +142,23 @@
       <div class="flex items-center gap-3">
         <div class="w-10 h-10 rounded-xl btn-primary flex items-center justify-center text-xl font-bold">Σ</div>
         <div>
-          <h1 class="text-xl font-bold tracking-tight">STEM Problem Archive</h1>
+          <h1 class="text-xl font-bold tracking-tight neon-title">STEM Problem Archive</h1>
           <p class="text-xs" style="color: var(--text-muted);" id="status-text">Firebase 연결 중... (stem-5fc6c)</p>
         </div>
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
-        <button id="theme-toggle" class="btn-outline rounded-xl px-3 py-2 text-sm flex items-center gap-1.5 hover:opacity-80">
+        <button id="theme-toggle" class="btn-outline rounded-xl px-3 py-2 text-sm flex items-center gap-1.5 hover:opacity-90">
           <i data-lucide="sun" class="w-4 h-4"></i>
           <span id="theme-label">화이트 테마</span>
         </button>
 
-        <button id="auth-btn" class="btn-outline rounded-xl px-3 py-2 text-sm flex items-center gap-1.5 hover:opacity-80">
+        <button id="auth-btn" class="btn-outline rounded-xl px-3 py-2 text-sm flex items-center gap-1.5 hover:opacity-90">
           <i data-lucide="log-in" class="w-4 h-4"></i>
           <span id="auth-label">관리자 로그인</span>
         </button>
 
-        <button id="new-problem-btn" class="hidden btn-primary rounded-xl px-4 py-2 text-sm flex items-center gap-1.5 hover:opacity-90">
+        <button id="new-problem-btn" class="hidden btn-primary rounded-xl px-4 py-2 text-sm flex items-center gap-1.5 hover:opacity-95">
           <i data-lucide="plus" class="w-4 h-4"></i>
           문제 작성
         </button>
@@ -164,8 +186,8 @@
     <main id="problem-list" class="space-y-4"></main>
   </div>
 
-  <!-- 관리자 로그인 모달 (이메일/비밀번호 또는 Google 로그인) -->
-  <div id="login-modal" class="hidden fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4">
+  <!-- 관리자 로그인 모달 -->
+  <div id="login-modal" class="hidden fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4">
     <div class="card rounded-2xl p-6 w-full max-w-sm space-y-4">
       <div class="flex items-center justify-between">
         <h2 class="text-lg font-bold">관리자 로그인</h2>
@@ -182,16 +204,16 @@
       <div class="space-y-2">
         <input id="login-email" type="email" value="sun310tw@gmail.com" readonly class="input-box w-full rounded-xl px-3 py-2 text-sm opacity-80" />
         <input id="login-password" type="password" placeholder="Firebase에 등록한 비밀번호" class="input-box w-full rounded-xl px-3 py-2 text-sm" />
-        <button id="email-login-btn" class="btn-outline w-full rounded-xl py-2 text-sm font-semibold hover:opacity-80">이메일로 로그인</button>
+        <button id="email-login-btn" class="btn-outline w-full rounded-xl py-2 text-sm font-semibold hover:opacity-90">이메일로 로그인</button>
       </div>
     </div>
   </div>
 
   <!-- 문제 작성 / 수정 모달 -->
-  <div id="editor-modal" class="hidden fixed inset-0 bg-black/75 z-50 overflow-y-auto p-4">
+  <div id="editor-modal" class="hidden fixed inset-0 bg-black/80 z-50 overflow-y-auto p-4">
     <div class="card rounded-2xl p-5 max-w-3xl mx-auto my-6 space-y-4">
       <div class="flex items-center justify-between">
-        <h2 id="editor-title" class="text-lg font-bold">새 문제 작성</h2>
+        <h2 id="editor-title" class="text-lg font-bold neon-title">새 문제 작성</h2>
         <button id="close-editor-btn" class="text-sm opacity-70 hover:opacity-100">✕ 닫기</button>
       </div>
 
@@ -206,22 +228,26 @@
 
       <input id="prob-tags" type="text" placeholder="태그 (쉼표로 구분, 예: 미적분, 수열, 난이도-중)" class="input-box w-full rounded-xl px-3 py-2 text-sm" />
 
-      <!-- 블록 추가 버튼 -->
+      <!-- 문제 본문 블록 -->
       <div class="space-y-2">
         <div class="text-sm font-semibold">문제 본문 블록</div>
         <div class="flex flex-wrap gap-2">
           <button type="button" onclick="addBlock('text')" class="btn-outline rounded-xl px-3 py-1.5 text-xs">T 서식 텍스트</button>
           <button type="button" onclick="addBlock('latex')" class="btn-outline rounded-xl px-3 py-1.5 text-xs">Σ LaTeX 수식</button>
           <button type="button" onclick="addBlock('code')" class="btn-outline rounded-xl px-3 py-1.5 text-xs">&lt;/&gt; 코드 블록</button>
-          <button type="button" onclick="openDrawingModal()" class="btn-outline rounded-xl px-3 py-1.5 text-xs">✏️ 그림 그리기 삽입</button>
+          <button type="button" onclick="openDrawingModal('problem')" class="btn-outline rounded-xl px-3 py-1.5 text-xs">📈 그래프/그림 추가</button>
         </div>
         <div id="blocks-container" class="space-y-3 pt-2"></div>
       </div>
 
-      <!-- 정답/해설 또는 예제 소스 -->
-      <div class="space-y-2 pt-2 border-t" style="border-color: var(--border);">
-        <label class="text-sm font-semibold block" id="solution-label">정답 및 해설 (버튼 클릭 시 표시)</label>
-        <textarea id="prob-solution" rows="4" placeholder="정답과 해설을 입력하세요." class="input-box w-full rounded-xl px-3 py-2 text-sm"></textarea>
+      <!-- 정답/해설 + 해답 그림 -->
+      <div class="space-y-2 pt-3 border-t" style="border-color: var(--border);">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <label class="text-sm font-semibold" id="solution-label">정답 및 해설 (버튼 클릭 시 표시)</label>
+          <button type="button" onclick="openDrawingModal('solution')" class="btn-outline rounded-xl px-3 py-1.5 text-xs">📈 해답에 그래프/그림 추가</button>
+        </div>
+        <textarea id="prob-solution" rows="4" placeholder="정답과 해설을 입력하세요. ($수식$ 사용 가능)" class="input-box w-full rounded-xl px-3 py-2 text-sm"></textarea>
+        <div id="solution-images-container" class="flex flex-wrap gap-2 pt-1"></div>
       </div>
 
       <div class="space-y-2">
@@ -246,31 +272,59 @@
     </div>
   </div>
 
-  <!-- 그림 그리기 캔버스 모달 -->
-  <div id="draw-modal" class="hidden fixed inset-0 bg-black/80 z-[60] flex items-center justify-center p-4">
-    <div class="card rounded-2xl p-4 w-full max-w-2xl space-y-3">
+  <!-- Desmos 스타일 그래프 & 도형 크기 조절 캔버스 모달 -->
+  <div id="draw-modal" class="hidden fixed inset-0 bg-black/85 z-[60] flex items-center justify-center p-3 overflow-y-auto">
+    <div class="card rounded-2xl p-4 w-full max-w-3xl my-auto space-y-3">
       <div class="flex items-center justify-between">
-        <h3 class="font-bold">그림 그리기</h3>
+        <h3 class="font-bold" id="draw-modal-title">그래프 & 도형 캔버스</h3>
         <button id="close-draw-btn" class="text-sm opacity-70 hover:opacity-100">✕</button>
       </div>
 
-      <div class="flex flex-wrap gap-1.5 text-xs">
+      <!-- 도구 선택 -->
+      <div class="flex flex-wrap items-center gap-1.5 text-xs">
+        <button type="button" data-tool="select" class="draw-tool btn-outline rounded-lg px-2.5 py-1.5">✥ 도형 선택/크기조절</button>
         <button type="button" data-tool="free" class="draw-tool btn-primary rounded-lg px-2.5 py-1.5">자유 곡선</button>
         <button type="button" data-tool="line" class="draw-tool btn-outline rounded-lg px-2.5 py-1.5">직선</button>
+        <button type="button" data-tool="rect" class="draw-tool btn-outline rounded-lg px-2.5 py-1.5">사각형</button>
         <button type="button" data-tool="circle" class="draw-tool btn-outline rounded-lg px-2.5 py-1.5">원</button>
         <button type="button" data-tool="sector" class="draw-tool btn-outline rounded-lg px-2.5 py-1.5">부채꼴</button>
-        <button type="button" data-tool="graph" class="draw-tool btn-outline rounded-lg px-2.5 py-1.5">좌표축/그래프</button>
+        <button type="button" data-tool="axis" class="draw-tool btn-outline rounded-lg px-2.5 py-1.5">좌표평면</button>
         <button type="button" data-tool="text" class="draw-tool btn-outline rounded-lg px-2.5 py-1.5">텍스트</button>
-        <input id="draw-color" type="color" value="#1e293b" class="w-8 h-7 rounded cursor-pointer" title="색상 선택" />
-        <button type="button" id="draw-clear-btn" class="btn-outline rounded-lg px-2.5 py-1.5">지우기</button>
+        <input id="draw-color" type="color" value="#e11d48" class="w-8 h-7 rounded cursor-pointer" title="색상 선택" />
+        <label class="flex items-center gap-1 px-1.5">
+          <span>굵기</span>
+          <input id="draw-width" type="range" min="1" max="8" value="2.5" class="w-16" />
+        </label>
+        <button type="button" id="draw-undo-btn" class="btn-outline rounded-lg px-2.5 py-1.5">되돌리기</button>
+        <button type="button" id="draw-clear-btn" class="btn-outline rounded-lg px-2.5 py-1.5">전체 지우기</button>
+      </div>
+
+      <!-- Desmos 스타일 함수 입력 바 -->
+      <div class="p-3 rounded-xl input-box space-y-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-bold" style="color: var(--accent-2);">함수식 (y = ...)</span>
+          <input id="fn-expr" type="text" value="sin(x)" placeholder="예: x^2 - 4, sin(x), cos(2*x), sqrt(x), abs(x), exp(x), log(x)" class="input-box flex-1 min-w-[180px] rounded-lg px-2.5 py-1.5 text-xs font-mono" />
+          <button type="button" id="plot-fn-btn" class="btn-primary rounded-lg px-3 py-1.5 text-xs">그래프 그리기</button>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-xs" style="color: var(--text-muted);">
+          <span>X 범위:</span>
+          <input id="fn-xmin" type="number" value="-10" class="input-box w-16 rounded px-1.5 py-0.5 text-xs" />
+          <span>~</span>
+          <input id="fn-xmax" type="number" value="10" class="input-box w-16 rounded px-1.5 py-0.5 text-xs" />
+          <span class="ml-2">Y 범위:</span>
+          <input id="fn-ymin" type="number" value="-6" class="input-box w-16 rounded px-1.5 py-0.5 text-xs" />
+          <span>~</span>
+          <input id="fn-ymax" type="number" value="6" class="input-box w-16 rounded px-1.5 py-0.5 text-xs" />
+          <span class="ml-auto hidden sm:inline">팁: '도형 선택/크기조절'로 도형 이동 및 우하단 핸들 드래그 크기 조절 가능</span>
+        </div>
       </div>
 
       <div class="bg-white rounded-xl overflow-hidden border border-slate-300">
-        <canvas id="draw-canvas" width="600" height="360" class="w-full h-auto cursor-crosshair touch-none"></canvas>
+        <canvas id="draw-canvas" width="680" height="400" class="w-full h-auto cursor-crosshair touch-none"></canvas>
       </div>
 
       <div class="flex justify-end gap-2">
-        <button type="button" id="insert-draw-btn" class="btn-primary rounded-xl px-4 py-2 text-sm">문제에 그림 삽입</button>
+        <button type="button" id="insert-draw-btn" class="btn-primary rounded-xl px-4 py-2 text-sm">그림 삽입</button>
       </div>
     </div>
   </div>
@@ -302,7 +356,6 @@
       serverTimestamp
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-    // 고정된 관리자 이메일 & Firebase 설정 (stem-5fc6c)
     const ADMIN_EMAIL = "sun310tw@gmail.com";
     const firebaseConfig = {
       apiKey: "AIzaSyBh_DkcWrJF8cT-h2KXK5w4zYti7aR38VY",
@@ -323,6 +376,8 @@
     let currentCategory = "all";
     let editingId = null;
     let editorBlocks = [];
+    let editorSolutionImages = [];
+    let drawTarget = "problem";
 
     const toastEl = document.getElementById("toast");
     function showToast(msg) {
@@ -449,6 +504,122 @@
       return cat === "math" ? "수학" : cat === "science" ? "과학" : "코딩";
     }
 
+    // LaTeX 문법을 사람이 읽기 쉬운 일반 텍스트로 변환
+    function latexToPlainText(input = "") {
+      let s = String(input);
+
+      // HTML 태그 제거
+      s = s.replace(/<br\s*\/?>/gi, "\n");
+      s = s.replace(/<[^>]+>/g, "");
+
+      // 블록/인라인 LaTeX 구분자 제거
+      s = s.replace(/\$\$/g, "");
+      s = s.replace(/\$/g, "");
+
+      // \frac{a}{b} -> (a) / (b) (중첩 대응 반복)
+      let prev;
+      do {
+        prev = s;
+        s = s.replace(/\\frac\s*\{([^{}]+)\}\s*\{([^{}]+)\}/g, "($1) / ($2)");
+        s = s.replace(/\\sqrt\s*\[([^\[\]]+)\]\s*\{([^{}]+)\}/g, "$1제곱근($2)");
+        s = s.replace(/\\sqrt\s*\{([^{}]+)\}/g, "sqrt($1)");
+      } while (s !== prev);
+
+      // 위첨자/아래첨자 중괄호 정리
+      s = s.replace(/\^\s*\{([^{}]+)\}/g, "^($1)");
+      s = s.replace(/_\s*\{([^{}]+)\}/g, "_($1)");
+
+      // 흔한 LaTeX 명령어 및 기호 변환
+      const replacements = [
+        [/\\cdot/g, "·"],
+        [/\\times/g, "×"],
+        [/\\div/g, "÷"],
+        [/\\pm/g, "±"],
+        [/\\mp/g, "∓"],
+        [/\\le|\\leq/g, "≤"],
+        [/\\ge|\\geq/g, "≥"],
+        [/\\ne|\\neq/g, "≠"],
+        [/\\approx/g, "≈"],
+        [/\\equiv/g, "≡"],
+        [/\\infty/g, "무한대"],
+        [/\\sum/g, "합(Σ)"],
+        [/\\prod/g, "곱(Π)"],
+        [/\\int/g, "적분(∫)"],
+        [/\\lim/g, "극한(lim)"],
+        [/\\sin/g, "sin"],
+        [/\\cos/g, "cos"],
+        [/\\tan/g, "tan"],
+        [/\\log/g, "log"],
+        [/\\ln/g, "ln"],
+        [/\\alpha/g, "α"],
+        [/\\beta/g, "β"],
+        [/\\gamma/g, "γ"],
+        [/\\delta/g, "δ"],
+        [/\\epsilon|\\varepsilon/g, "ε"],
+        [/\\theta/g, "θ"],
+        [/\\lambda/g, "λ"],
+        [/\\mu/g, "μ"],
+        [/\\pi/g, "π"],
+        [/\\sigma/g, "σ"],
+        [/\\phi|\\varphi/g, "φ"],
+        [/\\omega/g, "ω"],
+        [/\\rightarrow|\\to/g, "→"],
+        [/\\leftarrow/g, "←"],
+        [/\\Rightarrow/g, "⇒"],
+        [/\\in/g, "∈"],
+        [/\\subset/g, "⊂"],
+        [/\\cup/g, "∪"],
+        [/\\cap/g, "∩"],
+        [/\\left|\\right/g, ""],
+        [/\\,|\\;|\\:|\\!/g, " "],
+        [/\\quad|\\qquad/g, "  "],
+        [/\\\\/g, "\n"],
+        [/\{|\}/g, ""]
+      ];
+
+      for (const [pattern, replacement] of replacements) {
+        s = s.replace(pattern, replacement);
+      }
+
+      // 남은 백슬래시 정리
+      s = s.replace(/\\/g, "");
+      s = s.replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+      return s;
+    }
+
+    window.copyProblemText = async (id) => {
+      const p = allProblems.find((x) => x.id === id);
+      if (!p) return;
+
+      const parts = [];
+      parts.push(`[${catLabel(p.category)}] ${latexToPlainText(p.title)}`);
+      if (p.tags && p.tags.length) {
+        parts.push(`태그: ${p.tags.map((t) => "#" + latexToPlainText(t)).join(" ")}`);
+      }
+      for (const b of (p.blocks || [])) {
+        if (b.type === "text" || b.type === "latex") {
+          const converted = latexToPlainText(b.content || "");
+          if (converted) parts.push(converted);
+        } else if (b.type === "code" && b.content) {
+          parts.push(`[코드 (${b.lang || "code"})]\n${b.content.trim()}`);
+        }
+      }
+
+      const finalText = parts.join("\n\n");
+      try {
+        await navigator.clipboard.writeText(finalText);
+        showToast("LaTeX를 푼 문제 텍스트가 복사되었습니다.");
+      } catch {
+        const ta = document.createElement("textarea");
+        ta.value = finalText;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        ta.remove();
+        showToast("문제 텍스트가 복사되었습니다.");
+      }
+    };
+
     function renderProblems() {
       const listEl = document.getElementById("problem-list");
       const keyword = document.getElementById("search-input").value.trim().toLowerCase();
@@ -483,10 +654,14 @@
             return `<pre class="rounded-xl overflow-hidden text-xs my-2"><code class="language-${escapeHtml(b.lang || "python")}">${escapeHtml(b.content || "")}</code></pre>`;
           }
           if (b.type === "image") {
-            return `<div class="my-2 bg-white rounded-xl p-2 inline-block max-w-full border border-slate-200"><img src="${b.content}" alt="그림" class="max-w-full h-auto rounded-lg" /></div>`;
+            return `<div class="my-2 bg-white rounded-xl p-2 inline-block max-w-full border border-slate-200"><img src="${b.content}" alt="문제 그림" class="max-w-full h-auto rounded-lg" /></div>`;
           }
           return "";
         }).join("");
+
+        const solImagesHtml = (p.solutionImages || []).map((src) =>
+          `<div class="my-2 bg-white rounded-xl p-2 inline-block max-w-full border border-slate-200"><img src="${src}" alt="해답 그림" class="max-w-full h-auto rounded-lg" /></div>`
+        ).join("");
 
         const tagsHtml = (p.tags || []).map((t) =>
           `<span class="text-xs px-2 py-0.5 rounded-full btn-outline">#${escapeHtml(t)}</span>`
@@ -518,7 +693,10 @@
                 </div>
                 <h3 class="text-lg font-bold wrap-text">${escapeHtml(p.title)}</h3>
               </div>
-              ${adminButtons}
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button onclick="copyProblemText('${p.id}')" class="btn-outline rounded-lg px-2.5 py-1 text-xs">문제 복사</button>
+                ${adminButtons}
+              </div>
             </div>
 
             <div class="space-y-2">${blocksHtml}</div>
@@ -527,6 +705,7 @@
               <button onclick="toggleSolution('${p.id}')" class="btn-outline rounded-xl px-3.5 py-1.5 text-xs font-semibold">${btnText}</button>
               <div id="sol-${p.id}" class="hidden mt-3 p-4 rounded-xl input-box space-y-2">
                 ${p.solution ? `<div class="wrap-text text-sm leading-relaxed">${escapeHtml(p.solution)}</div>` : ""}
+                ${solImagesHtml ? `<div class="flex flex-wrap gap-2">${solImagesHtml}</div>` : ""}
                 ${sampleCodeHtml}
               </div>
             </div>
@@ -534,7 +713,6 @@
         `;
       }).join("");
 
-      // KaTeX & Highlight.js 렌더링
       if (window.renderMathInElement) {
         renderMathInElement(listEl, {
           delimiters: [
@@ -557,6 +735,7 @@
     // 에디터 모달
     const editorModal = document.getElementById("editor-modal");
     const blocksContainer = document.getElementById("blocks-container");
+    const solImagesContainer = document.getElementById("solution-images-container");
 
     newProblemBtn.addEventListener("click", () => {
       editingId = null;
@@ -568,7 +747,9 @@
       document.getElementById("prob-sample-lang").value = "";
       document.getElementById("prob-sample-code").value = "";
       editorBlocks = [{ type: "text", content: "" }];
+      editorSolutionImages = [];
       renderEditorBlocks();
+      renderSolutionImages();
       editorModal.classList.remove("hidden");
     });
 
@@ -601,6 +782,20 @@
     window.updateBlockLang = (idx, val) => {
       editorBlocks[idx].lang = val;
     };
+
+    window.removeSolutionImage = (idx) => {
+      editorSolutionImages.splice(idx, 1);
+      renderSolutionImages();
+    };
+
+    function renderSolutionImages() {
+      solImagesContainer.innerHTML = editorSolutionImages.map((src, i) => `
+        <div class="relative bg-white rounded-xl p-1.5 border border-slate-300 inline-block">
+          <img src="${src}" class="max-h-36 rounded-lg" />
+          <button type="button" onclick="removeSolutionImage(${i})" class="mt-1 btn-outline rounded px-2 py-0.5 text-xs text-red-400 block">삭제</button>
+        </div>
+      `).join("");
+    }
 
     function renderEditorBlocks() {
       blocksContainer.innerHTML = editorBlocks.map((b, i) => {
@@ -658,6 +853,7 @@
         tags: document.getElementById("prob-tags").value.split(",").map((s) => s.trim()).filter(Boolean),
         blocks: editorBlocks,
         solution: document.getElementById("prob-solution").value,
+        solutionImages: editorSolutionImages,
         sampleLang: document.getElementById("prob-sample-lang").value,
         sampleCode: document.getElementById("prob-sample-code").value,
         authorEmail: currentUser.email,
@@ -692,7 +888,9 @@
       document.getElementById("prob-sample-lang").value = p.sampleLang || "";
       document.getElementById("prob-sample-code").value = p.sampleCode || "";
       editorBlocks = JSON.parse(JSON.stringify(p.blocks || []));
+      editorSolutionImages = JSON.parse(JSON.stringify(p.solutionImages || []));
       renderEditorBlocks();
+      renderSolutionImages();
       editorModal.classList.remove("hidden");
     };
 
@@ -707,34 +905,253 @@
       }
     };
 
-    // 캔버스 그리기 도구
+    // Desmos 스타일 그래프 & 도형 크기 조절 캔버스
     const drawModal = document.getElementById("draw-modal");
     const canvas = document.getElementById("draw-canvas");
     const ctx = canvas.getContext("2d");
+
     let drawTool = "free";
-    let drawing = false;
-    let startX = 0, startY = 0;
-    let snapshot = null;
+    let shapes = []; // { type, x, y, w, h, color, width, text, points }
+    let historyStack = [];
+    let selectedIdx = -1;
+    let mode = null; // "drawing" | "moving" | "resizing"
+    let startX = 0, startY = 0, lastX = 0, lastY = 0;
+
+    function pushHistory() {
+      historyStack.push(JSON.stringify(shapes));
+      if (historyStack.length > 30) historyStack.shift();
+    }
 
     function resetCanvas() {
+      shapes = [];
+      historyStack = [];
+      selectedIdx = -1;
+      redrawAll();
+    }
+
+    function drawSingleShape(s, isSelected = false) {
+      ctx.save();
+      ctx.strokeStyle = s.color || "#e11d48";
+      ctx.fillStyle = s.color || "#e11d48";
+      ctx.lineWidth = s.width || 2.5;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+
+      if (s.type === "free" && s.points && s.points.length > 1) {
+        ctx.beginPath();
+        ctx.moveTo(s.points[0].x, s.points[0].y);
+        for (let i = 1; i < s.points.length; i++) {
+          ctx.lineTo(s.points[i].x, s.points[i].y);
+        }
+        ctx.stroke();
+      } else if (s.type === "line") {
+        ctx.beginPath();
+        ctx.moveTo(s.x, s.y);
+        ctx.lineTo(s.x + s.w, s.y + s.h);
+        ctx.stroke();
+      } else if (s.type === "rect") {
+        ctx.strokeRect(s.x, s.y, s.w, s.h);
+      } else if (s.type === "circle") {
+        const r = Math.max(4, Math.hypot(s.w, s.h));
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, r, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (s.type === "sector") {
+        const r = Math.max(8, Math.hypot(s.w, s.h));
+        const ang = Math.atan2(s.h, s.w);
+        ctx.beginPath();
+        ctx.moveTo(s.x, s.y);
+        ctx.arc(s.x, s.y, r, ang - Math.PI / 3, ang);
+        ctx.closePath();
+        ctx.stroke();
+      } else if (s.type === "axis") {
+        const cx = s.x + s.w / 2;
+        const cy = s.y + s.h / 2;
+        ctx.strokeStyle = "#94a3b8";
+        ctx.lineWidth = 1;
+        for (let gx = s.x; gx <= s.x + s.w; gx += 34) {
+          ctx.beginPath(); ctx.moveTo(gx, s.y); ctx.lineTo(gx, s.y + s.h); ctx.stroke();
+        }
+        for (let gy = s.y; gy <= s.y + s.h; gy += 34) {
+          ctx.beginPath(); ctx.moveTo(s.x, gy); ctx.lineTo(s.x + s.w, gy); ctx.stroke();
+        }
+        ctx.strokeStyle = "#0f172a";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(s.x, cy); ctx.lineTo(s.x + s.w, cy);
+        ctx.moveTo(cx, s.y); ctx.lineTo(cx, s.y + s.h);
+        ctx.stroke();
+      } else if (s.type === "text") {
+        const fontSize = Math.max(12, Math.round(18 * (s.scale || 1)));
+        ctx.font = `${fontSize}px sans-serif`;
+        ctx.fillText(s.text || "", s.x, s.y);
+      }
+
+      if (isSelected) {
+        const b = getShapeBounds(s);
+        ctx.strokeStyle = "#0284c7";
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([5, 4]);
+        ctx.strokeRect(b.x, b.y, b.w, b.h);
+        ctx.setLineDash([]);
+        // 우하단 크기 조절 핸들
+        ctx.fillStyle = "#0284c7";
+        ctx.fillRect(b.x + b.w - 6, b.y + b.h - 6, 12, 12);
+      }
+      ctx.restore();
+    }
+
+    function getShapeBounds(s) {
+      if (s.type === "free" && s.points && s.points.length) {
+        const xs = s.points.map((p) => p.x);
+        const ys = s.points.map((p) => p.y);
+        const minX = Math.min(...xs), maxX = Math.max(...xs);
+        const minY = Math.min(...ys), maxY = Math.max(...ys);
+        return { x: minX, y: minY, w: Math.max(20, maxX - minX), h: Math.max(20, maxY - minY) };
+      }
+      if (s.type === "circle" || s.type === "sector") {
+        const r = Math.max(10, Math.hypot(s.w, s.h));
+        return { x: s.x - r, y: s.y - r, w: r * 2, h: r * 2 };
+      }
+      if (s.type === "text") {
+        const fs = Math.max(12, Math.round(18 * (s.scale || 1)));
+        const estW = Math.max(30, (s.text || "").length * fs * 0.65);
+        return { x: s.x, y: s.y - fs, w: estW, h: fs + 6 };
+      }
+      const x1 = Math.min(s.x, s.x + s.w);
+      const y1 = Math.min(s.y, s.y + s.h);
+      const w = Math.max(20, Math.abs(s.w));
+      const h = Math.max(20, Math.abs(s.h));
+      return { x: x1, y: y1, w, h };
+    }
+
+    function redrawAll() {
       ctx.fillStyle = "#ffffff";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
+      shapes.forEach((s, idx) => drawSingleShape(s, idx === selectedIdx));
     }
-    resetCanvas();
 
-    window.openDrawingModal = () => drawModal.classList.remove("hidden");
+    window.openDrawingModal = (target = "problem") => {
+      drawTarget = target;
+      document.getElementById("draw-modal-title").textContent =
+        target === "solution" ? "해답에 넣을 그래프 & 도형 그리기" : "문제에 넣을 그래프 & 도형 그리기";
+      resetCanvas();
+      drawModal.classList.remove("hidden");
+    };
+
     document.getElementById("close-draw-btn").addEventListener("click", () => drawModal.classList.add("hidden"));
-    document.getElementById("draw-clear-btn").addEventListener("click", resetCanvas);
+
+    document.getElementById("draw-undo-btn").addEventListener("click", () => {
+      if (!historyStack.length) return;
+      shapes = JSON.parse(historyStack.pop());
+      selectedIdx = -1;
+      redrawAll();
+    });
+
+    document.getElementById("draw-clear-btn").addEventListener("click", () => {
+      pushHistory();
+      shapes = [];
+      selectedIdx = -1;
+      redrawAll();
+    });
 
     document.querySelectorAll(".draw-tool").forEach((btn) => {
       btn.addEventListener("click", () => {
         drawTool = btn.dataset.tool;
+        if (drawTool !== "select") selectedIdx = -1;
         document.querySelectorAll(".draw-tool").forEach((b) => {
           b.className = b.dataset.tool === drawTool
             ? "draw-tool btn-primary rounded-lg px-2.5 py-1.5"
             : "draw-tool btn-outline rounded-lg px-2.5 py-1.5";
         });
+        redrawAll();
       });
+    });
+
+    // Desmos 스타일 함수 그래프 그리기
+    document.getElementById("plot-fn-btn").addEventListener("click", () => {
+      const exprRaw = document.getElementById("fn-expr").value.trim();
+      if (!exprRaw) return showToast("함수식을 입력하세요.");
+
+      const xmin = parseFloat(document.getElementById("fn-xmin").value) || -10;
+      const xmax = parseFloat(document.getElementById("fn-xmax").value) || 10;
+      const ymin = parseFloat(document.getElementById("fn-ymin").value) || -6;
+      const ymax = parseFloat(document.getElementById("fn-ymax").value) || 6;
+
+      let jsExpr = exprRaw.replace(/^y\s*=\s*/i, "")
+        .replace(/\^/g, "**")
+        .replace(/(\d)([x(])/g, "$1*$2")
+        .replace(/\bsin\b/g, "Math.sin")
+        .replace(/\bcos\b/g, "Math.cos")
+        .replace(/\btan\b/g, "Math.tan")
+        .replace(/\bsqrt\b/g, "Math.sqrt")
+        .replace(/\babs\b/g, "Math.abs")
+        .replace(/\bexp\b/g, "Math.exp")
+        .replace(/\blog\b/g, "Math.log10")
+        .replace(/\bln\b/g, "Math.log")
+        .replace(/\bpi\b/gi, "Math.PI")
+        .replace(/\be\b/g, "Math.E");
+
+      let fn;
+      try {
+        fn = new Function("x", `return (${jsExpr});`);
+        fn(0);
+      } catch {
+        return showToast("함수식 구문을 확인하세요 (예: x^2, sin(x)).");
+      }
+
+      pushHistory();
+      const pad = 36;
+      const plotW = canvas.width - pad * 2;
+      const plotH = canvas.height - pad * 2;
+
+      const toPx = (x) => pad + ((x - xmin) / (xmax - xmin)) * plotW;
+      const toPy = (y) => pad + plotH - ((y - ymin) / (ymax - ymin)) * plotH;
+
+      // 좌표 그리드 & 축 추가
+      shapes.push({
+        type: "axis",
+        x: pad,
+        y: pad,
+        w: plotW,
+        h: plotH,
+        color: "#0f172a",
+        width: 1.5
+      });
+
+      const pts = [];
+      const steps = 400;
+      for (let i = 0; i <= steps; i++) {
+        const x = xmin + ((xmax - xmin) * i) / steps;
+        let y;
+        try {
+          y = fn(x);
+        } catch {
+          y = NaN;
+        }
+        if (typeof y === "number" && Number.isFinite(y) && y >= ymin * 2 && y <= ymax * 2) {
+          pts.push({ x: toPx(x), y: toPy(y) });
+        } else if (pts.length > 1) {
+          shapes.push({
+            type: "free",
+            points: pts.slice(),
+            color: document.getElementById("draw-color").value,
+            width: parseFloat(document.getElementById("draw-width").value) || 2.5
+          });
+          pts.length = 0;
+        }
+      }
+      if (pts.length > 1) {
+        shapes.push({
+          type: "free",
+          points: pts,
+          color: document.getElementById("draw-color").value,
+          width: parseFloat(document.getElementById("draw-width").value) || 2.5
+        });
+      }
+
+      redrawAll();
+      showToast(`y = ${exprRaw} 그래프가 추가되었습니다.`);
     });
 
     function getPos(e) {
@@ -749,69 +1166,119 @@
 
     function onStart(e) {
       const p = getPos(e);
+      startX = lastX = p.x;
+      startY = lastY = p.y;
+
+      const color = document.getElementById("draw-color").value;
+      const width = parseFloat(document.getElementById("draw-width").value) || 2.5;
+
+      if (drawTool === "select") {
+        if (selectedIdx >= 0) {
+          const b = getShapeBounds(shapes[selectedIdx]);
+          if (Math.abs(p.x - (b.x + b.w)) <= 14 && Math.abs(p.y - (b.y + b.h)) <= 14) {
+            pushHistory();
+            mode = "resizing";
+            return;
+          }
+        }
+        let found = -1;
+        for (let i = shapes.length - 1; i >= 0; i--) {
+          const b = getShapeBounds(shapes[i]);
+          if (p.x >= b.x - 6 && p.x <= b.x + b.w + 6 && p.y >= b.y - 6 && p.y <= b.y + b.h + 6) {
+            found = i;
+            break;
+          }
+        }
+        selectedIdx = found;
+        if (selectedIdx >= 0) {
+          pushHistory();
+          mode = "moving";
+        }
+        redrawAll();
+        return;
+      }
+
       if (drawTool === "text") {
         const t = prompt("캔버스에 넣을 텍스트를 입력하세요:");
         if (t) {
-          ctx.fillStyle = document.getElementById("draw-color").value;
-          ctx.font = "18px sans-serif";
-          ctx.fillText(t, p.x, p.y);
+          pushHistory();
+          shapes.push({ type: "text", x: p.x, y: p.y, text: t, color, width, scale: 1 });
+          redrawAll();
         }
         return;
       }
-      drawing = true;
-      startX = p.x;
-      startY = p.y;
-      snapshot = ctx.getImageData(0, 0, canvas.width, canvas.height);
-      ctx.strokeStyle = document.getElementById("draw-color").value;
-      ctx.lineWidth = 2.5;
-      ctx.lineCap = "round";
+
+      pushHistory();
+      mode = "drawing";
       if (drawTool === "free") {
-        ctx.beginPath();
-        ctx.moveTo(startX, startY);
+        shapes.push({ type: "free", points: [{ x: p.x, y: p.y }], color, width });
+      } else if (drawTool === "axis") {
+        shapes.push({ type: "axis", x: p.x, y: p.y, w: 220, h: 160, color, width });
+        mode = null;
+        redrawAll();
+      } else {
+        shapes.push({ type: drawTool, x: p.x, y: p.y, w: 0, h: 0, color, width });
       }
     }
 
     function onMove(e) {
-      if (!drawing) return;
+      if (!mode) return;
       e.preventDefault();
       const p = getPos(e);
+      const dx = p.x - lastX;
+      const dy = p.y - lastY;
 
-      if (drawTool === "free") {
-        ctx.lineTo(p.x, p.y);
-        ctx.stroke();
+      if (mode === "moving" && selectedIdx >= 0) {
+        const s = shapes[selectedIdx];
+        if (s.type === "free" && s.points) {
+          s.points.forEach((pt) => { pt.x += dx; pt.y += dy; });
+        } else {
+          s.x += dx;
+          s.y += dy;
+        }
+        lastX = p.x;
+        lastY = p.y;
+        redrawAll();
         return;
       }
 
-      ctx.putImageData(snapshot, 0, 0);
-      ctx.beginPath();
-      if (drawTool === "line") {
-        ctx.moveTo(startX, startY);
-        ctx.lineTo(p.x, p.y);
-        ctx.stroke();
-      } else if (drawTool === "circle") {
-        const r = Math.hypot(p.x - startX, p.y - startY);
-        ctx.arc(startX, startY, r, 0, Math.PI * 2);
-        ctx.stroke();
-      } else if (drawTool === "sector") {
-        const r = Math.hypot(p.x - startX, p.y - startY);
-        const ang = Math.atan2(p.y - startY, p.x - startX);
-        ctx.moveTo(startX, startY);
-        ctx.arc(startX, startY, r, ang - Math.PI / 3, ang);
-        ctx.closePath();
-        ctx.stroke();
-      } else if (drawTool === "graph") {
-        const midX = (startX + p.x) / 2;
-        const midY = (startY + p.y) / 2;
-        ctx.moveTo(startX, midY);
-        ctx.lineTo(p.x, midY);
-        ctx.moveTo(midX, startY);
-        ctx.lineTo(midX, p.y);
-        ctx.stroke();
+      if (mode === "resizing" && selectedIdx >= 0) {
+        const s = shapes[selectedIdx];
+        if (s.type === "free" && s.points) {
+          const b = getShapeBounds(s);
+          const sx = Math.max(0.2, (p.x - b.x) / Math.max(20, b.w));
+          const sy = Math.max(0.2, (p.y - b.y) / Math.max(20, b.h));
+          s.points.forEach((pt) => {
+            pt.x = b.x + (pt.x - b.x) * sx;
+            pt.y = b.y + (pt.y - b.y) * sy;
+          });
+        } else if (s.type === "text") {
+          s.scale = Math.max(0.5, Math.min(4, (p.x - s.x) / 80));
+        } else {
+          s.w = p.x - s.x;
+          s.h = p.y - s.y;
+        }
+        lastX = p.x;
+        lastY = p.y;
+        redrawAll();
+        return;
+      }
+
+      if (mode === "drawing") {
+        const cur = shapes[shapes.length - 1];
+        if (!cur) return;
+        if (cur.type === "free") {
+          cur.points.push({ x: p.x, y: p.y });
+        } else {
+          cur.w = p.x - cur.x;
+          cur.h = p.y - cur.y;
+        }
+        redrawAll();
       }
     }
 
     function onEnd() {
-      drawing = false;
+      mode = null;
     }
 
     canvas.addEventListener("mousedown", onStart);
@@ -822,8 +1289,21 @@
     canvas.addEventListener("touchend", onEnd);
 
     document.getElementById("insert-draw-btn").addEventListener("click", () => {
+      const prevSel = selectedIdx;
+      selectedIdx = -1;
+      redrawAll();
       const dataUrl = canvas.toDataURL("image/png");
-      addBlock("image", dataUrl);
+      selectedIdx = prevSel;
+      redrawAll();
+
+      if (drawTarget === "solution") {
+        editorSolutionImages.push(dataUrl);
+        renderSolutionImages();
+        showToast("해답에 그림이 추가되었습니다.");
+      } else {
+        addBlock("image", dataUrl);
+        showToast("문제 본문에 그림이 추가되었습니다.");
+      }
       drawModal.classList.add("hidden");
     });
 
