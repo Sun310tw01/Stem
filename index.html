@@ -34,6 +34,19 @@
       --shadow: 0 0 22px rgba(244, 114, 182, 0.22), 0 0 42px rgba(34, 211, 238, 0.12);
     }
 
+    html[data-theme="dark"] {
+      --bg: #111318;
+      --bg-card: #181b22;
+      --text: #e6e8ee;
+      --text-muted: #9aa1b2;
+      --border: #2a2f3a;
+      --accent: #3b82f6;
+      --accent-2: #60a5fa;
+      --accent-3: #2563eb;
+      --input-bg: #12151b;
+      --shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+    }
+
     html[data-theme="white"] {
       --bg: #f8fafc;
       --bg-card: #ffffff;
@@ -77,7 +90,7 @@
       box-shadow: 0 0 26px rgba(244, 114, 182, 0.34), 0 0 48px rgba(34, 211, 238, 0.18);
     }
 
-    .neon-title {
+    html[data-theme="synthwave"] .neon-title {
       text-shadow: 0 0 10px rgba(244, 114, 182, 0.55), 0 0 24px rgba(34, 211, 238, 0.3);
     }
 
@@ -90,6 +103,9 @@
     .input-box:focus {
       outline: none;
       border-color: var(--accent-2);
+    }
+
+    html[data-theme="synthwave"] .input-box:focus {
       box-shadow: 0 0 12px rgba(34, 211, 238, 0.35);
     }
 
@@ -97,10 +113,13 @@
       background: linear-gradient(135deg, var(--accent), var(--accent-3), var(--accent-2));
       color: #ffffff;
       font-weight: 600;
+    }
+
+    html[data-theme="synthwave"] .btn-primary {
       box-shadow: 0 0 14px rgba(244, 114, 182, 0.4), 0 0 22px rgba(34, 211, 238, 0.25);
     }
 
-    .btn-primary:hover {
+    html[data-theme="synthwave"] .btn-primary:hover {
       box-shadow: 0 0 20px rgba(244, 114, 182, 0.65), 0 0 30px rgba(34, 211, 238, 0.4);
     }
 
@@ -387,18 +406,30 @@
       window.__toastTimer = setTimeout(() => toastEl.classList.add("hidden"), 3200);
     }
 
-    // 테마 전환
+    // 테마 전환 (synthwave -> white -> dark)
+    const themeOrder = ["synthwave", "white", "dark"];
+    const nextThemeLabelMap = {
+      synthwave: "화이트 테마",
+      white: "다크 테마",
+      dark: "Synthwave 테마"
+    };
+
     const themeToggle = document.getElementById("theme-toggle");
     const themeLabel = document.getElementById("theme-label");
-    themeToggle.addEventListener("click", () => {
-      const html = document.documentElement;
-      const isSynth = html.getAttribute("data-theme") === "synthwave";
-      html.setAttribute("data-theme", isSynth ? "white" : "synthwave");
-      themeLabel.textContent = isSynth ? "Synthwave 테마" : "화이트 테마";
-      document.getElementById("hljs-theme").href = isSynth
+
+    function applyTheme(theme) {
+      document.documentElement.setAttribute("data-theme", theme);
+      themeLabel.textContent = nextThemeLabelMap[theme] || "화이트 테마";
+      document.getElementById("hljs-theme").href = theme === "white"
         ? "https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css"
         : "https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css";
       lucide.createIcons();
+    }
+
+    themeToggle.addEventListener("click", () => {
+      const cur = document.documentElement.getAttribute("data-theme") || "synthwave";
+      const next = themeOrder[(themeOrder.indexOf(cur) + 1) % themeOrder.length];
+      applyTheme(next);
     });
 
     // 인증 상태 감지
@@ -508,15 +539,12 @@
     function latexToPlainText(input = "") {
       let s = String(input);
 
-      // HTML 태그 제거
       s = s.replace(/<br\s*\/?>/gi, "\n");
       s = s.replace(/<[^>]+>/g, "");
 
-      // 블록/인라인 LaTeX 구분자 제거
       s = s.replace(/\$\$/g, "");
       s = s.replace(/\$/g, "");
 
-      // \frac{a}{b} -> (a) / (b) (중첩 대응 반복)
       let prev;
       do {
         prev = s;
@@ -525,54 +553,52 @@
         s = s.replace(/\\sqrt\s*\{([^{}]+)\}/g, "sqrt($1)");
       } while (s !== prev);
 
-      // 위첨자/아래첨자 중괄호 정리
       s = s.replace(/\^\s*\{([^{}]+)\}/g, "^($1)");
       s = s.replace(/_\s*\{([^{}]+)\}/g, "_($1)");
 
-      // 흔한 LaTeX 명령어 및 기호 변환
       const replacements = [
-        [/\\cdot/g, "·"],
-        [/\\times/g, "×"],
-        [/\\div/g, "÷"],
-        [/\\pm/g, "±"],
-        [/\\mp/g, "∓"],
-        [/\\le|\\leq/g, "≤"],
-        [/\\ge|\\geq/g, "≥"],
-        [/\\ne|\\neq/g, "≠"],
-        [/\\approx/g, "≈"],
-        [/\\equiv/g, "≡"],
-        [/\\infty/g, "무한대"],
-        [/\\sum/g, "합(Σ)"],
-        [/\\prod/g, "곱(Π)"],
-        [/\\int/g, "적분(∫)"],
-        [/\\lim/g, "극한(lim)"],
-        [/\\sin/g, "sin"],
-        [/\\cos/g, "cos"],
-        [/\\tan/g, "tan"],
-        [/\\log/g, "log"],
-        [/\\ln/g, "ln"],
-        [/\\alpha/g, "α"],
-        [/\\beta/g, "β"],
-        [/\\gamma/g, "γ"],
-        [/\\delta/g, "δ"],
-        [/\\epsilon|\\varepsilon/g, "ε"],
-        [/\\theta/g, "θ"],
-        [/\\lambda/g, "λ"],
-        [/\\mu/g, "μ"],
-        [/\\pi/g, "π"],
-        [/\\sigma/g, "σ"],
-        [/\\phi|\\varphi/g, "φ"],
-        [/\\omega/g, "ω"],
-        [/\\rightarrow|\\to/g, "→"],
-        [/\\leftarrow/g, "←"],
-        [/\\Rightarrow/g, "⇒"],
-        [/\\in/g, "∈"],
-        [/\\subset/g, "⊂"],
-        [/\\cup/g, "∪"],
-        [/\\cap/g, "∩"],
-        [/\\left|\\right/g, ""],
+        [/\\cdot\b/g, "·"],
+        [/\\times\b/g, "×"],
+        [/\\div\b/g, "÷"],
+        [/\\pm\b/g, "±"],
+        [/\\mp\b/g, "∓"],
+        [/\\leq\b|\\le\b/g, "≤"],
+        [/\\geq\b|\\ge\b/g, "≥"],
+        [/\\neq\b|\\ne\b/g, "≠"],
+        [/\\approx\b/g, "≈"],
+        [/\\equiv\b/g, "≡"],
+        [/\\infty\b/g, "무한대"],
+        [/\\sum\b/g, "합(Σ)"],
+        [/\\prod\b/g, "곱(Π)"],
+        [/\\int\b/g, "적분(∫)"],
+        [/\\lim\b/g, "극한(lim)"],
+        [/\\sin\b/g, "sin"],
+        [/\\cos\b/g, "cos"],
+        [/\\tan\b/g, "tan"],
+        [/\\log\b/g, "log"],
+        [/\\ln\b/g, "ln"],
+        [/\\alpha\b/g, "α"],
+        [/\\beta\b/g, "β"],
+        [/\\gamma\b/g, "γ"],
+        [/\\delta\b/g, "δ"],
+        [/\\varepsilon\b|\\epsilon\b/g, "ε"],
+        [/\\theta\b/g, "θ"],
+        [/\\lambda\b/g, "λ"],
+        [/\\mu\b/g, "μ"],
+        [/\\pi\b/g, "π"],
+        [/\\sigma\b/g, "σ"],
+        [/\\varphi\b|\\phi\b/g, "φ"],
+        [/\\omega\b/g, "ω"],
+        [/\\rightarrow\b|\\to\b/g, "→"],
+        [/\\leftarrow\b/g, "←"],
+        [/\\Rightarrow\b/g, "⇒"],
+        [/\\in\b/g, "∈"],
+        [/\\subset\b/g, "⊂"],
+        [/\\cup\b/g, "∪"],
+        [/\\cap\b/g, "∩"],
+        [/\\left\b|\\right\b/g, ""],
         [/\\,|\\;|\\:|\\!/g, " "],
-        [/\\quad|\\qquad/g, "  "],
+        [/\\quad\b|\\qquad\b/g, "  "],
         [/\\\\/g, "\n"],
         [/\{|\}/g, ""]
       ];
@@ -581,7 +607,6 @@
         s = s.replace(pattern, replacement);
       }
 
-      // 남은 백슬래시 정리
       s = s.replace(/\\/g, "");
       s = s.replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
       return s;
@@ -911,10 +936,10 @@
     const ctx = canvas.getContext("2d");
 
     let drawTool = "free";
-    let shapes = []; // { type, x, y, w, h, color, width, text, points }
+    let shapes = [];
     let historyStack = [];
     let selectedIdx = -1;
-    let mode = null; // "drawing" | "moving" | "resizing"
+    let mode = null;
     let startX = 0, startY = 0, lastX = 0, lastY = 0;
 
     function pushHistory() {
@@ -994,7 +1019,6 @@
         ctx.setLineDash([5, 4]);
         ctx.strokeRect(b.x, b.y, b.w, b.h);
         ctx.setLineDash([]);
-        // 우하단 크기 조절 핸들
         ctx.fillStyle = "#0284c7";
         ctx.fillRect(b.x + b.w - 6, b.y + b.h - 6, 12, 12);
       }
@@ -1068,7 +1092,6 @@
       });
     });
 
-    // Desmos 스타일 함수 그래프 그리기
     document.getElementById("plot-fn-btn").addEventListener("click", () => {
       const exprRaw = document.getElementById("fn-expr").value.trim();
       if (!exprRaw) return showToast("함수식을 입력하세요.");
@@ -1108,7 +1131,6 @@
       const toPx = (x) => pad + ((x - xmin) / (xmax - xmin)) * plotW;
       const toPy = (y) => pad + plotH - ((y - ymin) / (ymax - ymin)) * plotH;
 
-      // 좌표 그리드 & 축 추가
       shapes.push({
         type: "axis",
         x: pad,
