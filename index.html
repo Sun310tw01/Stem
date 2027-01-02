@@ -154,6 +154,16 @@
       border: 1px solid #86efac;
     }
 
+    .preview-clamp-3 {
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+      line-height: 1.45;
+    }
+
     .wrap-text, .wrap-text p, .wrap-text div, .wrap-text li {
       white-space: pre-wrap;
       word-break: break-word;
@@ -514,7 +524,6 @@
     const openSolutions = new Set();
     const selectedPrintIds = new Set();
 
-    // Pyodide 인스턴스 캐싱
     let pyodideInstance = null;
     let pyodideLoadingPromise = null;
 
@@ -597,26 +606,35 @@
       return (list || []).map((tc) => `${escapeLine(tc.input || "")} ||| ${escapeLine(tc.expected || "")}`).join("\n");
     }
 
-    // 요약 카드용 앞쪽 미리보기 텍스트 추출
+    // 요약 카드용 앞쪽 미리보기 텍스트 추출 (최대 3줄 제한)
     function getProblemPreviewText(p) {
-      const parts = [];
+      const lines = [];
       for (const b of (p.blocks || [])) {
         if (b.type === "text" || b.type === "latex") {
           const plain = latexToPlainText(b.content || "");
-          if (plain) parts.push(plain);
+          if (plain) {
+            plain.split(/\r?\n/).forEach((ln) => {
+              const t = ln.trim();
+              if (t) lines.push(t);
+            });
+          }
         } else if (b.type === "code" && b.content) {
-          parts.push(b.content.trim().split("\n")[0]);
+          b.content.trim().split(/\r?\n/).forEach((ln) => {
+            const t = ln.trim();
+            if (t) lines.push(t);
+          });
         } else if (b.type === "drawing" || b.type === "image") {
-          parts.push("[그래프/그림]");
+          lines.push("[그래프/그림]");
         }
-        if (parts.join(" ").length >= 140) break;
+        if (lines.length >= 4) break;
       }
-      const combined = parts.join(" · ").replace(/\s+/g, " ").trim();
-      if (!combined) return "상세 내용을 보려면 클릭하세요.";
-      return combined.length > 130 ? combined.slice(0, 130) + "..." : combined;
+      if (lines.length === 0) return "상세 내용을 보려면 클릭하세요.";
+      const clippedLines = lines.slice(0, 3).map((l) => (l.length > 90 ? l.slice(0, 90) + "…" : l));
+      const joined = clippedLines.join("\n");
+      return joined.length > 240 ? joined.slice(0, 240) + "…" : joined;
     }
 
-    // 문제지 인쇄 / PDF (선택한 문제 전체 내용을 print-area에 구성)
+    // 문제지 인쇄 / PDF
     const printModal = document.getElementById("print-modal");
     const printChecklistEl = document.getElementById("print-problem-checklist");
     const printSelectedCountEl = document.getElementById("print-selected-count");
@@ -1056,7 +1074,8 @@
       return s.replace(/\\/g, "").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
     }
 
-    window.copyProblemText = async (id) => {
+    window.copyProblemText = async (event, id) => {
+      if (event) event.stopPropagation();
       const p = allProblems.find((x) => x.id === id);
       if (!p) return;
       const parts = [`[${catLabel(p.category)}] ${latexToPlainText(p.title)}`];
@@ -1094,7 +1113,7 @@
       return escapeHtml(raw);
     }
 
-    // 목록은 제목, 태그, 앞쪽 미리보기만 표시
+    // 목록은 제목, 태그, 최대 3줄 미리보기만 표시 + 접힌 상태에서도 복사/수정/삭제 버튼 노출
     function renderProblems() {
       const listEl = document.getElementById("problem-list");
       const keyword = document.getElementById("search-input").value.trim().toLowerCase();
@@ -1123,20 +1142,31 @@
         ).join(" ");
 
         const gradableBadge = hasTestcases(p)
-          ? `<span class="text-xs px-2.5 py-0.5 rounded-full gradable-badge">[채점 가능]</span>`
+          ? `<span class="text-xs px-2.5 py-0.5 rounded-full gradable-badge">채점 가능</span>`
+          : "";
+
+        const adminActions = isAdmin
+          ? `<button type="button" onclick="editProblem(event, '${p.id}')" class="btn-outline rounded-lg px-2.5 py-1 text-xs">수정</button>
+             <button type="button" onclick="deleteProblem(event, '${p.id}')" class="btn-outline rounded-lg px-2.5 py-1 text-xs text-red-400">삭제</button>`
           : "";
 
         const preview = getProblemPreviewText(p);
 
         return `
           <article onclick="openDetailModal('${p.id}')" class="card rounded-2xl p-4 space-y-2 cursor-pointer transition hover:opacity-95">
-            <div class="flex flex-wrap items-center gap-2">
-              <span class="text-xs font-bold px-2.5 py-0.5 rounded-full btn-primary">${catLabel(p.category)}</span>
-              ${gradableBadge}
-              ${tagsHtml}
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-xs font-bold px-2.5 py-0.5 rounded-full btn-primary">${catLabel(p.category)}</span>
+                ${gradableBadge}
+                ${tagsHtml}
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                <button type="button" onclick="copyProblemText(event, '${p.id}')" class="btn-outline rounded-lg px-2.5 py-1 text-xs">복사</button>
+                ${adminActions}
+              </div>
             </div>
             <h3 class="text-base md:text-lg font-bold wrap-text">${escapeHtml(p.title)}</h3>
-            <p class="text-xs md:text-sm wrap-text" style="color: var(--text-muted);">${escapeHtml(preview)}</p>
+            <p class="text-xs md:text-sm preview-clamp-3" style="color: var(--text-muted);">${escapeHtml(preview)}</p>
           </article>
         `;
       }).join("");
@@ -1179,12 +1209,12 @@
       ).join(" ");
 
       const gradableBadge = hasTestcases(p)
-        ? `<span class="text-xs px-2.5 py-0.5 rounded-full gradable-badge">[채점 가능]</span>`
+        ? `<span class="text-xs px-2.5 py-0.5 rounded-full gradable-badge">채점 가능</span>`
         : "";
 
       const adminButtons = isAdmin
-        ? `<button onclick="closeDetailModal(); editProblem('${p.id}')" class="btn-outline rounded-lg px-2.5 py-1 text-xs">수정</button>
-           <button onclick="deleteProblem('${p.id}')" class="btn-outline rounded-lg px-2.5 py-1 text-xs text-red-400">삭제</button>`
+        ? `<button type="button" onclick="editProblem(event, '${p.id}')" class="btn-outline rounded-lg px-2.5 py-1 text-xs">수정</button>
+           <button type="button" onclick="deleteProblem(event, '${p.id}')" class="btn-outline rounded-lg px-2.5 py-1 text-xs text-red-400">삭제</button>`
         : "";
 
       const defaultCode = p.sampleCode || `import sys\ndata = sys.stdin.read().strip().split()\n# 여기에 풀이를 작성하세요\n`;
@@ -1210,7 +1240,7 @@
             <h2 class="text-xl font-bold wrap-text">${escapeHtml(p.title)}</h2>
           </div>
           <div class="flex flex-wrap items-center gap-1.5">
-            <button type="button" onclick="copyProblemText('${p.id}')" class="btn-outline rounded-lg px-2.5 py-1 text-xs">문제 복사</button>
+            <button type="button" onclick="copyProblemText(event, '${p.id}')" class="btn-outline rounded-lg px-2.5 py-1 text-xs">복사</button>
             ${adminButtons}
             <button type="button" onclick="closeDetailModal()" class="btn-outline rounded-lg px-2.5 py-1 text-xs">✕ 닫기</button>
           </div>
@@ -1469,9 +1499,11 @@ _out = _stdout_buf.getvalue()
       }
     });
 
-    window.editProblem = (id) => {
+    window.editProblem = (event, id) => {
+      if (event) event.stopPropagation();
       const p = allProblems.find((x) => x.id === id);
       if (!p) return;
+      closeDetailModal();
       editingId = id;
       document.getElementById("editor-title").textContent = "문제 수정";
       document.getElementById("prob-category").value = p.category || "math";
@@ -1489,7 +1521,8 @@ _out = _stdout_buf.getvalue()
       editorModal.classList.remove("hidden");
     };
 
-    window.deleteProblem = async (id) => {
+    window.deleteProblem = async (event, id) => {
+      if (event) event.stopPropagation();
       if (!isAdmin) return;
       if (!confirm("이 문제를 삭제할까요?")) return;
       try {
